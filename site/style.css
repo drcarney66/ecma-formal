@@ -671,12 +671,10 @@ html.js .has-morph:not([data-step="1"]):not([data-step="2"]) .morph-body {
 
 /* Slide 2: Pipeline SVG */
 .pipe-svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+.pipe-svg .dg-box { stroke-width: 2; }
+.pipe-svg .dg-a { stroke-width: 2.2; }
 .p-title-svg { fill: var(--ink); font-size: 22px; font-weight: 700; }
-.p-sub-svg { fill: var(--ink-2); font-size: 15px; }
-.p-mono-svg { fill: var(--ink); font-size: 15px; font-family: var(--mono); font-weight: 600; }
-.p-muted-svg { fill: var(--ink-2); font-size: 13.5px; }
-.p-label-svg { fill: var(--accent); font-size: 15px; font-family: var(--mono); font-weight: 700; }
-.p-bij-svg { fill: var(--quote); font-size: 14.5px; font-weight: 700; }
+.p-sub-svg { fill: var(--ink-2); font-size: 14.5px; }
 
 /* Slides 8–10: Prose in SpecTec (quoted spec.html prose + how it translates -> SpecTec) */
 .prose-translate-body {
@@ -781,7 +779,6 @@ pre.js-big { font-size: clamp(1.1rem, 2.2cqw, 1.75rem); padding: 6cqh 3cqw; }
 .slide:not(.has-morph)[data-step="1"] .swap-after,
 .slide.has-morph[data-step="2"] .swap-after { opacity: 1; pointer-events: auto; }
 .hl-ins { background: var(--proved-bg); color: var(--proved); font-weight: 700; padding: 0.05em 0.25em; border-radius: 4px; }
-.bp-pill { color: var(--bad); font-weight: 600; }
 .step3-dbg-wrap { align-items: stretch; }
 .step3-live { width: 100%; height: 100%; border: 1.5px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); }
 .step-dbg-iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -801,7 +798,6 @@ main ul.slide-bullets {
   list-style: disc; margin: 0; padding-left: 2.3cqw;
   display: flex; flex-direction: column; gap: 2.7cqh;
 }
-main ul.slide-bullets.next-bullets { gap: 3.8cqh; padding-top: 1cqh; }
 main ul.slide-bullets > li {
   margin: 0; max-width: none;
   font-size: clamp(1.08rem, 2.02cqw, 1.56rem); line-height: 1.28;

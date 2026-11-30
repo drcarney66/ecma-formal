@@ -9,7 +9,7 @@
 <div class="deck-bar" id="deck-bar" role="region" aria-label="Slide controls">
   <div class="deck-bar-left">
     <button type="button" class="theme deck-btn" id="deck-prev" title="Previous (←)">←</button>
-    <span class="deck-pos" id="deck-pos" aria-live="polite">1 / 16</span>
+    <span class="deck-pos" id="deck-pos" aria-live="polite">1 / 15</span>
     <button type="button" class="theme deck-btn" id="deck-next" title="Next (→)">→</button>
   </div>
   <div class="deck-bar-right">
@@ -34,62 +34,46 @@
       <h2 id="pipeline">Architecture</h2>
     </div>
     <div class="slide-fill">
-      <svg class="pipe-svg" viewBox="0 0 960 400" role="img" aria-label="spec.html and SpecTec (spec/spectec/) form a verified 0-diff bijection via spectec-html; SpecTec emits the proved Lean 4 Engine, which powers the Wasm64 and native spec debugger">
+      <svg class="pipe-svg" viewBox="0 0 960 380" role="img" aria-label="spec.html and SpecTec form a verified HTML bijection; SpecTec compiles to the proved Lean 4 Engine, which runs test262 and powers the Wasm and native debugger">
         <defs>
-          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path class="dg-ah" d="M0,0 L10,5 L0,10 z"/>
-          </marker>
-          <marker id="arr-bij" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-            <path fill="var(--quote)" d="M0,0 L10,5 L0,10 z"/>
           </marker>
         </defs>
 
         <!-- spec.html -->
-        <rect class="dg-box spec" x="20" y="76" width="204" height="190" rx="12" stroke-width="2.5"/>
-        <text x="122" y="136" text-anchor="middle" class="p-title-svg">spec.html</text>
-        <text x="122" y="166" text-anchor="middle" class="p-sub-svg">+ proposal changes</text>
-        <line x1="50" y1="190" x2="194" y2="190" stroke="var(--quote)" stroke-opacity="0.4"/>
-        <text x="122" y="218" text-anchor="middle" class="p-mono-svg">algorithms · grammar</text>
-        <text x="122" y="242" text-anchor="middle" class="p-muted-svg">prose laws quoted</text>
+        <rect class="dg-box spec" x="20" y="60" width="186" height="96" rx="12"/>
+        <text x="113" y="116" text-anchor="middle" class="p-title-svg">spec.html</text>
 
-        <!-- Forward arrow: spectec-html -->
-        <path class="dg-a" d="M228,136 L392,136" stroke-width="3" marker-end="url(#arr)"/>
-        <text x="310" y="118" text-anchor="middle" class="p-label-svg">spectec-html</text>
-        <text x="310" y="158" text-anchor="middle" class="p-muted-svg">extracts &amp; types</text>
-
-        <!-- Backwards arrow: 0-diff HTML bijection! -->
-        <path d="M396,222 C344,292 278,292 228,226" fill="none" stroke="var(--quote)" stroke-width="3.2" stroke-dasharray="7 4" marker-end="url(#arr-bij)"/>
-        <rect x="218" y="276" width="184" height="46" rx="8" fill="var(--quote-bg)" stroke="var(--quote)" stroke-width="1.8"/>
-        <text x="310" y="295" text-anchor="middle" class="p-bij-svg">HTML bijection</text>
-        <text x="310" y="313" text-anchor="middle" class="p-muted-svg">0-diff splice (+ spec/html/)</text>
+        <!-- spec.html -> SpecTec -->
+        <path class="dg-a" d="M212,108 L280,108" marker-end="url(#arr)"/>
 
         <!-- SpecTec -->
-        <rect class="dg-box lean" x="400" y="56" width="246" height="230" rx="12" stroke-width="2.5"/>
-        <text x="523" y="102" text-anchor="middle" class="p-title-svg">SpecTec</text>
-        <text x="523" y="132" text-anchor="middle" class="p-sub-svg">spec/spectec/ ({{spectec_total_files}} files)</text>
-        <text x="523" y="162" text-anchor="middle" class="p-mono-svg">def @sec-… · grammar</text>
-        <text x="523" y="192" text-anchor="middle" class="p-mono-svg">syntax · relation · laws</text>
-        <text x="523" y="222" text-anchor="middle" class="p-muted-svg">{{all_model_laws}} model · {{parse_laws}} parser · {{host_laws}} host laws</text>
-        <text x="523" y="252" text-anchor="middle" class="p-muted-svg">roundtrip + Lean bijection</text>
+        <rect class="dg-box lean" x="288" y="60" width="310" height="96" rx="12"/>
+        <text x="443" y="100" text-anchor="middle" class="p-title-svg">SpecTec</text>
+        <text x="443" y="128" text-anchor="middle" class="p-sub-svg">{{all_model_laws}} model · {{parse_laws}} parser · {{host_laws}} host laws</text>
 
-        <!-- Arrow: SpecTec -> Lean 4 Engine -->
-        <path class="dg-a" d="M646,97 L724,97" stroke-width="2.8" marker-end="url(#arr)"/>
-        <text x="685" y="84" text-anchor="middle" class="p-muted-svg">emit</text>
+        <!-- SpecTec -> HTML bijection -> spec.html -->
+        <path class="dg-a" d="M443,162 L443,258 Q443,272 429,272 L394,272" marker-end="url(#arr)"/>
+        <rect class="dg-box spec" x="170" y="224" width="216" height="96" rx="12"/>
+        <text x="278" y="280" text-anchor="middle" class="p-title-svg">HTML bijection</text>
+        <path class="dg-a" d="M164,272 L127,272 Q113,272 113,258 L113,164" marker-end="url(#arr)"/>
 
-        <!-- Lean 4 Engine & Proofs -->
-        <rect class="dg-box proved" x="730" y="36" width="210" height="122" rx="12" stroke-width="2.5"/>
-        <text x="835" y="76" text-anchor="middle" class="p-title-svg">Lean 4 Engine</text>
-        <text x="835" y="106" text-anchor="middle" class="p-mono-svg">Engine.implements + parser</text>
-        <text x="835" y="132" text-anchor="middle" class="p-muted-svg">all laws proved · runs test262</text>
+        <!-- SpecTec -> Lean 4 Engine -->
+        <path class="dg-a" d="M604,108 L672,108" marker-end="url(#arr)"/>
 
-        <!-- Arrow: Lean 4 Engine -> Debugger -->
-        <path class="dg-a" d="M835,160 L835,200" stroke-width="2.8" marker-end="url(#arr)"/>
+        <!-- Lean 4 Engine -->
+        <rect class="dg-box proved" x="680" y="60" width="260" height="96" rx="12"/>
+        <text x="810" y="100" text-anchor="middle" class="p-title-svg">Lean 4 Engine</text>
+        <text x="810" y="128" text-anchor="middle" class="p-sub-svg">all laws proved · runs test262</text>
 
-        <!-- Wasm64 Debugger -->
-        <rect class="dg-box lean" x="730" y="206" width="210" height="122" rx="12" stroke-width="2.5"/>
-        <text x="835" y="246" text-anchor="middle" class="p-title-svg">Debugger</text>
-        <text x="835" y="276" text-anchor="middle" class="p-mono-svg">Wasm64 + Native</text>
-        <text x="835" y="302" text-anchor="middle" class="p-muted-svg">lazy-loaded per proposal</text>
+        <!-- Lean 4 Engine -> Debugger -->
+        <path class="dg-a" d="M810,162 L810,216" marker-end="url(#arr)"/>
+
+        <!-- Debugger -->
+        <rect class="dg-box lean" x="680" y="224" width="260" height="96" rx="12"/>
+        <text x="810" y="264" text-anchor="middle" class="p-title-svg">Debugger</text>
+        <text x="810" y="292" text-anchor="middle" class="p-sub-svg">Wasm · Native</text>
       </svg>
     </div>
   </section>
@@ -129,7 +113,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/clauses/S07.spectec</code>
-              <span class="badge proved">0-diff splice with spec.html</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="k">def</span> <span class="o">@sec-tonumber</span> <span class="s">"ToNumber"</span>
   (<span class="k">kind</span> <span class="k">ao</span> <span class="k">params</span> [arg : <span class="s">#"ECMAScript language value"</span>] -&gt; <span class="k">completion</span>&lt;Number&gt; | <span class="s">#"throw completion"</span>)
@@ -186,7 +169,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/03-grammar-syntactic.spectec</code>
-              <span class="badge proved">0-diff splice with spec.html</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="k">rule</span> syntactic |IdentifierReference| [Yield, Await] : {
   | |Identifier|
@@ -252,7 +234,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/09-tables.spectec</code>
-              <span class="badge proved">Typed schema &amp; field types</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="k">table</span> <span class="s">t"table-completion-record-fields"</span> <span class="o">@sec-completion-record-specification-type#0</span> {
   <span class="k">kind</span> fields    <span class="k">thead</span> true    <span class="k">schema</span> (<span class="s">"Completion Record"</span>, false)    <span class="k">vars</span> []
@@ -309,7 +290,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/prose/01-model.spectec</code>
-              <span class="badge rd">Abstract carriers &amp; operations</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="c">--- The case view of an IEEE 754-2019 binary64 Number value (§6.1.6.1).</span>
 <span class="k">syntax</span> NumView (Math : Type) {
@@ -366,7 +346,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/prose/07-memory-model.spectec</code>
-              <span class="badge rd">Inductive SpecTec relation</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="c">--- happens-before (§29.6.6): the least Relation closed under its four rules.</span>
 <span class="k">relation</span> HB (rbf : Rbf(E)) (hsw : Rel(E)) : Rel(E) {
@@ -415,8 +394,7 @@
         <div class="swap-layer swap-after">
           <div class="code-window">
             <div class="code-bar">
-              <code>spec/spectec/prose/05-model-laws.spectec</code> &amp; <code>24-host-laws-hooks.spectec</code>
-              <span class="badge rd">Quotes verified against spec.html</span>
+              <span><code>spec/spectec/prose/05-model-laws.spectec</code> &amp; <code>24-host-laws-hooks.spectec</code></span>
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="k">laws</span> Model.NumLaws (M : Model) {
   <span class="c">--- sec-numeric-types-number-unaryMinus:</span>
@@ -473,7 +451,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/clauses/S22.spectec</code>
-              <span class="badge none">Before (ECMA-262)</span>
             </div>
             <pre class="spec-code lean-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
   (<span class="k">kind</span> <span class="k">builtin</span> <span class="k">params</span> [])
@@ -487,7 +464,6 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec/spectec/clauses/S22.spectec</code>
-              <span class="badge proved">After spectec-html + generate.py · 0 proof lines needed</span>
             </div>
             <pre class="spec-code lean-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
   (<span class="k">kind</span> <span class="k">builtin</span> <span class="k">params</span> [<span class="hl-ins">[characters]</span>])
@@ -512,7 +488,6 @@
           <div class="code-window step3-preview">
             <div class="code-bar">
               <code>proposal_trim_chars.js</code>
-              <span class="bp-pill">● Breakpoint: <code>sec-string.prototype.trim</code> · step 2</span>
             </div>
             <pre class="spec-code js-big">const path = "/__ecma-262__/".trim("/_");
 // → "ecma-262"</pre>
@@ -607,38 +582,8 @@
     </div>
   </section>
 
-  <!-- 15. Looking ahead -->
-  <section class="slide" id="slide-next" data-slide="15" data-max-step="3" data-step="0">
-    <div class="slide-top">
-      <h2 id="next-steps">Looking ahead</h2>
-    </div>
-    <div class="slide-fill slide-bullets-wrap">
-      <ul class="slide-bullets next-bullets">
-        <li class="reveal-item" data-reveal="1">
-          <strong>Clean everything up!</strong>
-          <ul>
-            <li>Simplify the SpecTec pipeline, decisions register &amp; downstream proofs</li>
-          </ul>
-        </li>
-        <li class="reveal-item" data-reveal="2">
-          <strong>Make it even easier to use</strong>
-          <ul>
-            <li>Turnkey proposal checks, CI integration &amp; smoother debugger UX</li>
-          </ul>
-        </li>
-        <li class="reveal-item" data-reveal="3">
-          <strong>Converge <code>.emu</code> authoring and SpecTec</strong>
-          <ul>
-            <li>Turnkey <code>spectec-html</code> round-tripping for proposal <code>spec.emu</code> drafts</li>
-            <li>State invariants &amp; static checks directly in SpecTec, proved downstream in Lean</li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- 16. Questions -->
-  <section class="slide slide-center" id="slide-questions" data-slide="16" data-max-step="0">
+  <!-- 15. Questions -->
+  <section class="slide slide-center" id="slide-questions" data-slide="15" data-max-step="0">
     <div class="hero-wrap">
       <h2 class="hero-h1" id="questions">Questions?</h2>
     </div>
