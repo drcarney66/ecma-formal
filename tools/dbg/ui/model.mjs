@@ -83,6 +83,7 @@ export class Model {
     this.sources = new Map();
     this.sourceShown = 0;
     this.lastTransitions = 0;
+    this.direction = null;
     this.notation = config.notation === "spectec" ? "spectec" : "ecma";
   }
 
@@ -160,6 +161,7 @@ export class Model {
     this.sources = new Map();
     this.sourceShown = 0;
     this.lastTransitions = 0;
+    this.direction = "forward";
     this.gen++;
     this.emit("output");
     this.emit("sources");
@@ -193,6 +195,7 @@ export class Model {
     if (!this.session) return;
     this.end();
     this.snap = null;
+    this.direction = null;
     this.state = "ended";
     this.log("exit", "stopped");
     this.emit("state");
@@ -210,6 +213,7 @@ export class Model {
     this.session = null;
     if (this.state !== "terminated") {
       this.snap = null;
+      this.direction = null;
       this.setState("ended");
     }
   }
@@ -225,6 +229,7 @@ export class Model {
     else if (m.event === "terminated") {
       this.ending = m.body;
       this.snap = null;
+      this.direction = null;
       this.log("terminated", `terminated: ${m.body.outcome} (exit code ${m.body.exitCode})`);
       this.setState("terminated");
       if (!this.capabilities?.supportsStepBack) s.request("disconnect");
@@ -244,6 +249,7 @@ export class Model {
     const gen = ++this.gen;
     if (body.spec?.transitions != null) this.lastTransitions = body.spec.transitions;
     this.ending = null;
+    this.direction = body.spec?.rewound ? "back" : "forward";
     if (body.spec?.rewound && Array.isArray(body.stdout)) {
       const kept = this.output.filter((o) => o.category === "stderr");
       const rolled = body.stdout.map((l) => ({ category: "stdout", text: `${l}\n` }));
@@ -538,6 +544,7 @@ export class Model {
   resume(command, args = {}) {
     if (this.state !== "paused") return false;
     this.snap = null;
+    this.direction = "forward";
     this.setState("running");
     this.session.request(command, { threadId: 1, ...args });
     return true;
@@ -585,10 +592,16 @@ export class Model {
     return Boolean(sp?.stop || (sp?.steps ?? 0) > 1);
   }
 
+  // Whether the current or in-flight step moved backwards.
+  isReversing() {
+    return this.direction === "back";
+  }
+
   reverseResume(command, args = {}) {
     if ((this.state !== "paused" && this.state !== "terminated") || !this.session) return false;
     this.snap = null;
     this.ending = null;
+    this.direction = "back";
     this.setState("running");
     this.session.request(command, { threadId: 1, ...args });
     return true;

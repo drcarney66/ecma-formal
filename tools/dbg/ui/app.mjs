@@ -138,44 +138,94 @@ async function specExamples(model) {
   return examples.map((e) => ({ ...e, setup: setup(e) }));
 }
 
-// What each control does, and when it is enabled.
+// What each control does, and when it is enabled. Directional buttons have `revRun` / `revOn`
+// (`Shift + click` or `Shift + hotkey`), previewing `revLabel` while Shift is held.
 function controls(model) {
   const paused = () => model.state === "paused";
   const rev = () => model.canReverse();
-  const jumpable = () => Boolean(model.capabilities?.supportsStepBack) && (paused() || (model.state === "terminated" && model.session !== null));
-  const runJump = () => {
-    const raw = ($("jump-step")?.value ?? "").trim();
-    const n = /^\d+$/.exec(raw) ? Number(raw) : null;
-    if (n !== null && n >= 1) model.stepTo({ steps: n });
-  };
   return {
     start: { run: () => model.start(), on: () => model.config.program !== null },
-    revcontinue: { run: () => model.reverseCont(), on: rev },
-    continue: { run: () => (model.state === "running" ? model.pause() : model.cont()), on: () => paused() || model.state === "running" },
-    pause: { run: () => model.pause(), on: () => model.state === "running" },
-    jsback: { run: () => model.jsBack(), on: rev },
-    jsnext: { run: () => model.jsNext(), on: paused },
-    jsin: { run: () => model.jsIn(), on: paused },
-    jsout: { run: () => model.jsOut(), on: paused },
-    backover: { run: () => model.stepBackOver(), on: rev },
-    back: { run: () => model.stepBack(), on: rev },
+    continue: {
+      run: () => (model.state === "running" ? model.pause() : model.cont()),
+      on: () => paused() || model.state === "running",
+      revRun: () => model.reverseCont(),
+      revOn: rev,
+      fwdLabel: () => (model.state === "running" ? "⏸ pause (c)" : "▶ continue (c)"),
+      revLabel: () => "◀ continue (⇧c)",
+    },
+    revcontinue: { run: () => model.reverseCont(), on: rev, noButton: true },
+    jsnext: {
+      run: () => model.jsNext(),
+      on: paused,
+      revRun: () => model.jsBack(),
+      revOn: rev,
+      fwdLabel: () => "next (n)",
+      revLabel: () => "◀ next (⇧n)",
+    },
+    jsback: { run: () => model.jsBack(), on: rev, noButton: true },
+    jsin: {
+      run: () => model.jsIn(),
+      on: paused,
+      revRun: () => model.jsBackIn(),
+      revOn: rev,
+      fwdLabel: () => "in (F11)",
+      revLabel: () => "◀ in",
+    },
+    jsout: {
+      run: () => model.jsOut(),
+      on: paused,
+      revRun: () => model.jsBackOut(),
+      revOn: rev,
+      fwdLabel: () => "out (⇧F11)",
+      revLabel: () => "◀ out",
+    },
+    next: {
+      run: () => model.next(),
+      on: paused,
+      revRun: () => model.stepBackOver(),
+      revOn: rev,
+      fwdLabel: () => "step next (s)",
+      revLabel: () => "◀ step next (⇧s)",
+    },
+    backover: { run: () => model.stepBackOver(), on: rev, noButton: true },
+    in: {
+      run: () => model.stepIn(),
+      on: paused,
+      revRun: () => model.stepBack(),
+      revOn: rev,
+      fwdLabel: () => "step in (i)",
+      revLabel: () => "◀ step in (⇧i)",
+    },
+    back: { run: () => model.stepBack(), on: rev, noButton: true },
+    out: {
+      run: () => model.stepOut(),
+      on: paused,
+      revRun: () => model.stepBackOut(),
+      revOn: rev,
+      fwdLabel: () => "step out (o)",
+      revLabel: () => "◀ step out (⇧o)",
+    },
     backout: { run: () => model.stepBackOut(), on: rev, noButton: true },
-    next: { run: () => model.next(), on: paused },
-    in: { run: () => model.stepIn(), on: paused },
-    out: { run: () => model.stepOut(), on: paused },
-    backinstruction: { run: () => model.stepBackInstruction(), on: rev },
-    instruction: { run: () => model.stepInstruction(), on: paused },
-    jump: { run: runJump, on: jumpable },
-    gc: { run: () => model.gc(), on: paused },
+    instruction: {
+      run: () => model.stepInstruction(),
+      on: paused,
+      revRun: () => model.stepBackInstruction(),
+      revOn: rev,
+      fwdLabel: () => "instruction (F9)",
+      revLabel: () => "◀ instruction (⇧F9)",
+    },
+    backinstruction: { run: () => model.stepBackInstruction(), on: rev, noButton: true },
+    gc: { run: () => model.gc(), on: () => paused() && Boolean(model.capabilities?.supportsGCRequest) },
     stop: { run: () => model.stop(), on: () => model.session !== null },
   };
 }
 
-// Single-key shortcuts (when focus is outside inputs) alongside F8–F11:
+// Single-key shortcuts (when focus is outside inputs) alongside F8–F11; Shift + hotkey runs backwards:
 // c / F8 continue or pause; C / Shift+F8 reverse continue;
-// s / Alt+F10 spec next; S / Alt+Shift+F10 spec back over; b spec back in; O spec back out;
-// i / Alt+F11 spec in; o / Alt+Shift+F11 spec out;
 // n / F10 JS statement next; N / Shift+F10 JS statement back;
+// s / Alt+F10 spec next; S / Alt+Shift+F10 spec back over;
+// i / Alt+F11 spec in; I (or b) spec back in;
+// o / Alt+Shift+F11 spec out; O spec back out;
 // F9 / Shift+F9 one transition forward / back; r restart; g gc.
 function key(e, inField = false) {
   if (e.key === "F8") return e.shiftKey ? "revcontinue" : "continue";
@@ -192,8 +242,9 @@ function key(e, inField = false) {
     case "C": return "revcontinue";
     case "s": return "next";
     case "S": return "backover";
-    case "b": return "back";
     case "i": return "in";
+    case "I":
+    case "b": return "back";
     case "o": return "out";
     case "O": return "backout";
     case "n": return "jsnext";
@@ -402,19 +453,24 @@ async function main() {
   };
 
   const ctl = controls(model);
+  let shiftHeld = false;
+  const setShift = (v) => {
+    if (shiftHeld === v) return;
+    shiftHeld = v;
+    update();
+  };
   for (const [name, c] of Object.entries(ctl)) {
     if (c.noButton) continue;
     const b = $(`btn-${name}`);
-    if (b) b.onclick = () => c.on() && c.run();
-  }
-  const jumpInput = $("jump-step");
-  if (jumpInput) {
-    jumpInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && ctl.jump.on()) {
-        e.preventDefault();
-        ctl.jump.run();
-      }
-    });
+    if (b) {
+      b.onclick = (e) => {
+        if ((e.shiftKey || shiftHeld) && c.revRun) {
+          if (c.revOn()) c.revRun();
+        } else if (c.on()) {
+          c.run();
+        }
+      };
+    }
   }
   const runKey = (e, inField = false) => {
     if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -435,13 +491,14 @@ async function main() {
   };
 
   document.addEventListener("keydown", (e) => {
+    const tag = e.target?.tagName;
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!e.target?.isContentEditable;
+    if (!inField && e.key === "Shift") setShift(true);
     if (e.key === "Escape" && window.parent !== window) {
       e.preventDefault();
       window.parent.postMessage({ type: "deck-escape" }, location.origin);
       return;
     }
-    const tag = e.target?.tagName;
-    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!e.target?.isContentEditable;
     if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && window.parent !== window) {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "PageDown" || e.key === "PageUp" ||
           e.key === "f" || e.key === "F" || e.key === "Home" || e.key === "End") {
@@ -452,9 +509,20 @@ async function main() {
     }
     if (runKey(e, inField)) e.preventDefault();
   });
+  document.addEventListener("keyup", (e) => {
+    if (e.key === "Shift") setShift(false);
+  });
+  window.addEventListener("blur", () => setShift(false));
+  document.addEventListener("pointermove", (e) => setShift(!!e.shiftKey));
+  document.addEventListener("pointerdown", (e) => setShift(!!e.shiftKey));
 
   window.addEventListener("message", (e) => {
-    if (e.origin !== location.origin || e.data?.type !== "dbg-key") return;
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === "dbg-shift") {
+      setShift(!!e.data.shiftKey);
+      return;
+    }
+    if (e.data.type !== "dbg-key") return;
     runKey({ key: e.data.key, altKey: !!e.data.altKey, shiftKey: !!e.data.shiftKey, metaKey: false, ctrlKey: false }, false);
   });
   const entry = $("stop-on-entry");
@@ -463,20 +531,25 @@ async function main() {
     model.config.stopOnEntry = entry.checked;
     model.emit("config");
   };
+  const revInd = $("rev-indicator");
   const progBox = $("wasm-progress");
   const progLabel = $("wasm-progress-label");
   const progPct = $("wasm-progress-pct");
   const progFill = $("wasm-progress-fill");
   update = () => {
+    const useRev = shiftHeld && model.state !== "running";
     for (const [name, c] of Object.entries(ctl)) {
       if (c.noButton) continue;
       const b = $(`btn-${name}`);
-      if (b) b.disabled = !c.on();
+      if (!b) continue;
+      const revBtn = useRev && Boolean(c.revRun);
+      b.disabled = !(revBtn ? c.revOn() : c.on());
+      if (c.fwdLabel) b.textContent = revBtn ? c.revLabel() : c.fwdLabel();
     }
-    if (jumpInput) jumpInput.disabled = !ctl.jump.on();
     $("btn-start").textContent = model.session ? "↻ restart (r)" : "▶ start (r)";
-    $("btn-continue").textContent = model.state === "running" ? "⏸ pause (c)" : "▶ continue (c)";
+    if (revInd) revInd.classList.toggle("on", model.isReversing() || (useRev && model.canReverse()));
     document.body.dataset.state = model.state;
+    document.body.dataset.direction = model.isReversing() ? "back" : "forward";
     const isLoading = worker && !!model.client?.loading;
     const p = model.client?.progress;
     if (progBox) {

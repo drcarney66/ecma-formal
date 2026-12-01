@@ -13,22 +13,15 @@
 <div id="dbg-head" class="dbg-ui">
   <div id="controls">
     <button id="btn-start" title="r: start or restart a session on the program">▶ start</button>
-    <button id="btn-revcontinue" title="C or Shift+F8: reverse continue to previous breakpoint, throw, or entry">◀ continue (C)</button>
-    <button id="btn-continue" title="c or F8: continue or pause">▶ continue (c)</button>
-    <button id="btn-pause" title="c or F8: pause">⏸ pause</button>
-    <button id="btn-jsback" title="N or Shift+F10: previous statement no deeper">◀ next (N)</button>
-    <button id="btn-jsnext" title="n or F10: the next statement no deeper, or the caller">next (n)</button>
-    <button id="btn-jsin" title="F11: the next statement">in (F11)</button>
-    <button id="btn-jsout" title="Shift+F11: out to the caller">out (⇧F11)</button>
-    <button id="btn-backover" title="S or Alt+Shift+F10: previous spec step no deeper">◀ step next (S)</button>
-    <button id="btn-back" title="b: previous spec step">◀ step in (b)</button>
-    <button id="btn-next" title="s or Alt+F10: the next spec step no deeper">step next (s)</button>
-    <button id="btn-in" title="i or Alt+F11: the next spec step">step in (i)</button>
-    <button id="btn-out" title="o or Alt+Shift+F11: the first spec step less deep">step out (o)</button>
-    <button id="btn-backinstruction" title="Shift+F9: one transition back">◀ instr (⇧F9)</button>
-    <button id="btn-instruction" title="F9: one transition">instruction (F9)</button>
-    <input id="jump-step" placeholder="step #" size="6" title="jump directly to a spec step number (backward or forward)">
-    <button id="btn-jump" title="jump to the entered spec step number">go</button>
+    <span id="rev-indicator" title="Lights up when going backwards (hold Shift + click or Shift + hotkey)">◀ back</span>
+    <button id="btn-continue" title="c or F8: continue or pause (Shift+click or Shift+c / Shift+F8: reverse continue)">▶ continue (c)</button>
+    <button id="btn-jsnext" title="n or F10: next statement no deeper, or caller (Shift+click or Shift+n / Shift+F10: backwards)">next (n)</button>
+    <button id="btn-jsin" title="F11: next statement (Shift+click: previous statement)">in (F11)</button>
+    <button id="btn-jsout" title="Shift+F11: out to caller (Shift+click: backwards to caller)">out (⇧F11)</button>
+    <button id="btn-next" title="s or Alt+F10: next spec step no deeper (Shift+click or Shift+s: backwards)">step next (s)</button>
+    <button id="btn-in" title="i or Alt+F11: next spec step (Shift+click or Shift+i: backwards)">step in (i)</button>
+    <button id="btn-out" title="o or Alt+Shift+F11: first spec step less deep (Shift+click or Shift+o: backwards)">step out (o)</button>
+    <button id="btn-instruction" title="F9: one transition (Shift+click or Shift+F9: one transition back)">instruction (F9)</button>
     <button id="btn-gc" title="g: collect unreachable store cells">gc (g)</button>
     <button id="btn-stop" title="end the session">■ stop</button>
     <label><input type="checkbox" id="stop-on-entry"> stop on entry</label>
