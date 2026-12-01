@@ -45,7 +45,9 @@ export function diffParts(diff) {
   const [lo, hi] = diff.newCells;
   const n = diff.changed?.length ?? 0;
   const parts = [
-    { text: `${hi - lo} new cell${hi - lo === 1 ? "" : "s"}`, view: { mode: "new" }, title: `[${lo}, ${hi})` },
+    diff.unallocated > 0
+      ? { text: `${diff.unallocated} unallocated`, view: { mode: "changed" }, title: "cells allocated after this rewound step" }
+      : { text: `${hi - lo} new cell${hi - lo === 1 ? "" : "s"}`, view: { mode: "new" }, title: `[${lo}, ${hi})` },
     { text: `${n}${diff.truncated ? "+" : ""} changed`, view: { mode: "changed" }, title: diff.truncated ? "truncated: more cells changed" : "" },
   ];
   if (diff.collected > 0) parts.push({ text: `${diff.collected} collected`, view: { mode: "new" }, title: "earlier cells reclaimed by GC" });

@@ -141,38 +141,63 @@ async function specExamples(model) {
 // What each control does, and when it is enabled.
 function controls(model) {
   const paused = () => model.state === "paused";
+  const rev = () => model.canReverse();
+  const jumpable = () => Boolean(model.capabilities?.supportsStepBack) && (paused() || (model.state === "terminated" && model.session !== null));
+  const runJump = () => {
+    const raw = ($("jump-step")?.value ?? "").trim();
+    const n = /^\d+$/.exec(raw) ? Number(raw) : null;
+    if (n !== null && n >= 1) model.stepTo({ steps: n });
+  };
   return {
     start: { run: () => model.start(), on: () => model.config.program !== null },
+    revcontinue: { run: () => model.reverseCont(), on: rev },
     continue: { run: () => (model.state === "running" ? model.pause() : model.cont()), on: () => paused() || model.state === "running" },
     pause: { run: () => model.pause(), on: () => model.state === "running" },
+    jsback: { run: () => model.jsBack(), on: rev },
     jsnext: { run: () => model.jsNext(), on: paused },
     jsin: { run: () => model.jsIn(), on: paused },
     jsout: { run: () => model.jsOut(), on: paused },
+    backover: { run: () => model.stepBackOver(), on: rev },
+    back: { run: () => model.stepBack(), on: rev },
+    backout: { run: () => model.stepBackOut(), on: rev, noButton: true },
     next: { run: () => model.next(), on: paused },
     in: { run: () => model.stepIn(), on: paused },
     out: { run: () => model.stepOut(), on: paused },
+    backinstruction: { run: () => model.stepBackInstruction(), on: rev },
     instruction: { run: () => model.stepInstruction(), on: paused },
+    jump: { run: runJump, on: jumpable },
     gc: { run: () => model.gc(), on: paused },
     stop: { run: () => model.stop(), on: () => model.session !== null },
   };
 }
 
 // Single-key shortcuts (when focus is outside inputs) alongside F8–F11:
-// c / F8 continue or pause; s / Alt+F10 spec next; i / Alt+F11 spec in; o / Alt+Shift+F11 spec out;
-// n / F10 JS statement next; r restart; F11 / Shift+F11 JS in/out; F9 one transition.
+// c / F8 continue or pause; C / Shift+F8 reverse continue;
+// s / Alt+F10 spec next; S / Alt+Shift+F10 spec back over; b spec back in; O spec back out;
+// i / Alt+F11 spec in; o / Alt+Shift+F11 spec out;
+// n / F10 JS statement next; N / Shift+F10 JS statement back;
+// F9 / Shift+F9 one transition forward / back; r restart; g gc.
 function key(e, inField = false) {
-  if (e.key === "F8") return "continue";
-  if (e.key === "F9") return "instruction";
+  if (e.key === "F8") return e.shiftKey ? "revcontinue" : "continue";
+  if (e.key === "F9") return e.shiftKey ? "backinstruction" : "instruction";
+  if (e.key === "F10") {
+    if (e.altKey) return e.shiftKey ? "backover" : "next";
+    return e.shiftKey ? "jsback" : "jsnext";
+  }
   const spec = e.altKey ? "" : "js";
-  if (e.key === "F10") return `${spec}next`;
   if (e.key === "F11") return `${spec}${e.shiftKey ? "out" : "in"}`;
   if (inField || e.metaKey || e.ctrlKey || e.altKey) return null;
   switch (e.key) {
     case "c": return "continue";
+    case "C": return "revcontinue";
     case "s": return "next";
+    case "S": return "backover";
+    case "b": return "back";
     case "i": return "in";
     case "o": return "out";
+    case "O": return "backout";
     case "n": return "jsnext";
+    case "N": return "jsback";
     case "g": return "gc";
     case "r": return "start";
     default: return null;
@@ -206,6 +231,7 @@ export function statusLine(model) {
   const st = model.snap?.stopped;
   switch (model.state) {
     case "paused": {
+      if (!st?.spec) return "paused";
       const s = st.spec;
       const why = [st.reason, st.description, s.filter, s.stop].filter(Boolean).join(": ");
       const stmt = st.js?.statement ? ` · statement ${spanText(st.js.statement)}` : "";
@@ -376,7 +402,20 @@ async function main() {
   };
 
   const ctl = controls(model);
-  for (const [name, c] of Object.entries(ctl)) $(`btn-${name}`).onclick = () => c.on() && c.run();
+  for (const [name, c] of Object.entries(ctl)) {
+    if (c.noButton) continue;
+    const b = $(`btn-${name}`);
+    if (b) b.onclick = () => c.on() && c.run();
+  }
+  const jumpInput = $("jump-step");
+  if (jumpInput) {
+    jumpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && ctl.jump.on()) {
+        e.preventDefault();
+        ctl.jump.run();
+      }
+    });
+  }
   const runKey = (e, inField = false) => {
     if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const tabMap = { "1": "inspect", "2": "heap", "3": "state" };
@@ -429,7 +468,12 @@ async function main() {
   const progPct = $("wasm-progress-pct");
   const progFill = $("wasm-progress-fill");
   update = () => {
-    for (const [name, c] of Object.entries(ctl)) $(`btn-${name}`).disabled = !c.on();
+    for (const [name, c] of Object.entries(ctl)) {
+      if (c.noButton) continue;
+      const b = $(`btn-${name}`);
+      if (b) b.disabled = !c.on();
+    }
+    if (jumpInput) jumpInput.disabled = !ctl.jump.on();
     $("btn-start").textContent = model.session ? "↻ restart (r)" : "▶ start (r)";
     $("btn-continue").textContent = model.state === "running" ? "⏸ pause (c)" : "▶ continue (c)";
     document.body.dataset.state = model.state;

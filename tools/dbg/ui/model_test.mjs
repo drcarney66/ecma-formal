@@ -449,6 +449,62 @@ async function gcTest(client, dir) {
   m.stop();
 }
 
+async function reverseTest(client, dir) {
+  const source = readFileSync(join(dir, "reverse.js"), "utf8");
+  const m = new Model(client, { program: { name: "reverse.js", source } });
+  m.start();
+  await m.until(ended);
+  check(m.capabilities?.supportsStepBack === true, "reverse: supportsStepBack");
+  check(m.state === "terminated" && m.canReverse(), "reverse: canReverse at terminated");
+  check(m.output.some((o) => o.text.includes("two=11")), "reverse: stdout before rewind");
+
+  // Enable `throw` filter after termination and reverseContinue to the ThrowStatement!
+  await m.setFilters(["throw"]);
+  check(m.reverseCont(), "reverse: reverseCont accepted from terminated");
+  await m.until((m) => paused(m) && framesIn(m));
+  check(m.ending === null && m.snap.stopped.description === "throw" && m.snap.stopped.js.line === 3, `reverse: landed at throw (${m.snap.stopped.js?.line})`);
+  const throwSteps = m.snap.stopped.spec.steps;
+
+  // Step back by statements past `print("two=" + y)` and verify `two=11` rolled back from `m.output`!
+  for (let k = 0; k < 4; k++) {
+    m.jsBack();
+    await m.until(paused);
+  }
+  check(m.snap.stopped.js.line === 9, `reverse: jsBack at line 9 (${m.snap.stopped.js?.line})`);
+  check(m.output.some((o) => o.text === "one\n") && !m.output.some((o) => o.text.includes("two=11")) && !m.output.some((o) => o.category === "terminated"),
+    `reverse: stdout & terminated rolled back (${JSON.stringify(m.output)})`);
+  const d = m.diff();
+  check(d && d.unallocated > 0 && diffLine(d).includes("unallocated"), `reverse: unallocated diff (${diffLine(d)})`);
+
+  // Step back over `var y = add(1);` and `o.x = 2;` (to before `o.x = 2;`, line 7), and check `o.x` reverted to 1!
+  m.jsBack();
+  await m.until(paused);
+  check(m.snap.stopped.js.line === 8, `reverse: jsBack skipped add(1) body to line 8 (${m.snap.stopped.js?.line})`);
+  m.jsBack();
+  await m.until(paused);
+  const line7Steps = m.snap.stopped.spec.steps;
+  check(m.snap.stopped.js.line === 7, `reverse: jsBack at line 7 before o.x = 2 (${m.snap.stopped.js?.line})`);
+
+  // Single spec step forward + stepBack returns to exact same step
+  m.stepIn();
+  await m.until(paused);
+  check(m.snap.stopped.spec.steps === line7Steps + 1, "reverse: stepIn +1");
+  m.stepBack();
+  await m.until(paused);
+  check(m.snap.stopped.spec.steps === line7Steps, "reverse: stepBack -1");
+
+  // Jump forward with `stepTo` to `throwSteps`, then `reverseCont` with no filters back to entry (`steps === 1`, `canReverse() === false`)
+  await m.setFilters([]);
+  m.stepTo({ steps: throwSteps });
+  await m.until(paused);
+  check(m.snap.stopped.spec.steps === throwSteps && m.output.some((o) => o.text.includes("two=11")), "reverse: stepTo forward re-emits stdout");
+  m.reverseCont();
+  await m.until(paused);
+  check(m.snap.stopped.reason === "entry" && m.snap.stopped.spec.steps === 1 && !m.canReverse() && m.output.length === 0,
+    `reverse: reverseCont to entry (${m.snap.stopped.spec.steps}, out=${m.output.length})`);
+  m.stop();
+}
+
 function pure() {
   const t = lineTable("a\r\nb\u2028\u{1F600}c\rd\n");
   const lines = t.lines.map(({ start, end }) => `${start}-${end}`).join();
@@ -464,6 +520,7 @@ function pure() {
   check(diffLine({ newCells: [0, 0] }).includes("0 changed"), "diffLine: no changed");
   check(diffParts({ newCells: [4, 5], changed: [] }).map((p) => p.text).join() === "1 new cell,0 changed", "diffParts");
   check(diffLine({ newCells: [4, 5], changed: [], collected: 3 }) === "since the last pause: 1 new cell, 0 changed, 3 collected", "diffLine: collected");
+  check(diffLine({ newCells: [4, 4], changed: [1], unallocated: 5 }) === "since the last pause: 5 unallocated, 1 changed", "diffLine: unallocated");
   check(gcNote({ collected: 10, liveAfter: 90, heapSize: 100 }) === "gc: collected 10 cells (90 live of 100)", "gcNote");
   check(listLength("List (13)") === 13 && listLength("Object") === 0, "listLength");
   check(parseAddr(" #12") === 12 && parseAddr("7") === 7 && parseAddr("x") === null, "parseAddr");
@@ -488,7 +545,7 @@ async function main() {
   }
   pure();
   const client = DbgClient.spawn(bin);
-  for (const [name, t] of [["stepping", stepping], ["pause", pausing], ["list", listing], ["heap", heap], ["relaunch", relaunch], ["tdz", tdz], ["jsstack", jsstack], ["linebp", linebp], ["eval", evalCode], ["bundle", bundle], ["gc", gcTest]]) {
+  for (const [name, t] of [["stepping", stepping], ["pause", pausing], ["list", listing], ["heap", heap], ["relaunch", relaunch], ["tdz", tdz], ["jsstack", jsstack], ["linebp", linebp], ["eval", evalCode], ["bundle", bundle], ["gc", gcTest], ["reverse", reverseTest]]) {
     const before = failed;
     try {
       await t(client, dir);

@@ -137,6 +137,7 @@ structure Diff where
   hi : Nat
   changed : Array Nat
   collected : Nat := 0
+  unallocated : Nat := 0
   truncated : Bool
   stackChanged : Bool
 
@@ -162,12 +163,15 @@ def diff (old new : State F) : Diff := Id.run do
   let s0 := stackOf old
   let s1 := stackOf new
   let stackChanged := s0.size != s1.size || (s0.zip s1).any fun (x, y) => !valSame x y
-  return { lo := h0.next, hi := h1.next, changed, collected, truncated, stackChanged }
+  let (lo, hi, unalloc) := if h1.next ≥ h0.next then (h0.next, h1.next, 0) else (h1.next, h1.next, h0.next - h1.next)
+  return { lo, hi, changed, collected, unallocated := unalloc, truncated, stackChanged }
 
 def Diff.json (d : Diff) : Json :=
   let base := [("newCells", Json.arr #[.nat d.lo, .nat d.hi]), ("changed", .arr (d.changed.map Json.nat)),
     ("truncated", .bool d.truncated), ("stackChanged", .bool d.stackChanged)]
-  Json.mk (if d.collected == 0 then base else base ++ [("collected", .nat d.collected)])
+  let base := if d.collected == 0 then base else base ++ [("collected", .nat d.collected)]
+  let base := if d.unallocated == 0 then base else base ++ [("unallocated", .nat d.unallocated)]
+  Json.mk base
 
 /-- Each frame's algorithm and slot values, outermost first: what the next pause compares with. -/
 abbrev SlotsSeen := List (AlgId × List (Val F))

@@ -20,10 +20,23 @@ export class ConsolePane {
     if (out !== this.output) {
       this.output = out;
       this.shown = 0;
+      this.rendered = [];
       if (out.length === 0) this.root.append(el("div", "session", "— new session —"));
+    } else {
+      const samePrefix =
+        out.length >= this.shown &&
+        this.rendered.every((r, i) => out[i]?.category === r.category && out[i]?.text === r.text);
+      if (!samePrefix) {
+        while (this.root.lastElementChild && !this.root.lastElementChild.classList.contains("session")) {
+          this.root.lastElementChild.remove();
+        }
+        this.shown = 0;
+        this.rendered = [];
+      }
     }
     for (; this.shown < out.length; this.shown++) {
       const { category, text } = out[this.shown];
+      this.rendered.push({ category, text });
       this.root.append(el("div", `out ${category}`, text.replace(/\n$/, "")));
     }
     this.root.scrollTop = this.root.scrollHeight;

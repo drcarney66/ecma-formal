@@ -500,11 +500,19 @@ export class ProcessSession extends Session {
       fs.writeFileSync(path.join(this.dir, this.program), program.source);
     }
     this.proc = child.spawn(client.bin, ["--dbg-poll", this.poll], { cwd: this.dir, stdio: ["pipe", "pipe", "pipe"] });
+    this.cleanOnExit = () => {
+      try {
+        if (this.proc.exitCode === null && this.proc.signalCode === null) this.proc.kill();
+        fs.rmSync(this.dir, { recursive: true, force: true });
+      } catch {}
+    };
+    process.once("exit", this.cleanOnExit);
     readline.createInterface({ input: this.proc.stdout }).on("line", (l) => this.line(l));
     readline.createInterface({ input: this.proc.stderr }).on("line", (l) => this.emit("stderr", l));
     this.proc.stdin.on("error", () => {});
     this.proc.on("error", (e) => this.finish({ trap: `${e.name}: ${e.message}` }));
     this.proc.on("close", (code, signal) => {
+      process.removeListener("exit", this.cleanOnExit);
       fs.rmSync(this.dir, { recursive: true, force: true });
       this.finish({ exit: code ?? 128 + (os.constants.signals[signal] ?? 0) });
     });
