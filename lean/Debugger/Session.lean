@@ -59,6 +59,28 @@ inductive Mode where
   | stmtIn
   | stmtNext (d : Nat)
   | stmtOut (d : Nat)
+  | toStep (target : Nat)
+  | toTransition (target : Nat)
+
+/-- Granularity of a `stepBack` request. -/
+inductive BackGran where
+  | step
+  | stmt
+  | instr
+  deriving BEq
+
+/-- Step mode of a `stepBack` request (`in`, `over`, `out`). -/
+inductive BackMode where
+  | into
+  | over
+  | out
+  deriving BEq
+
+/-- A reverse / time-travel request asked at a pause or after `terminated`. -/
+inductive RewindAsk where
+  | stepBack (gran : BackGran) (mode : BackMode) (depth : Nat) (ctxs : Nat) (jsHere : Bool) (curIsStep : Bool)
+  | reverseContinue
+  | stepTo (transitions? : Option Nat) (steps? : Option Nat)
 
 /-- A line breakpoint: its id, its source's `sourceReference` (0: the program), the line and column
 asked for, and the statement it resolved to (none while the statement table is pending, or where no
@@ -133,6 +155,39 @@ structure Session where
   xferAt : Option Nat := none
   /-- the contexts on the stack when the running root run started -/
   rootBase : Nat := 0
+  /-- a pending time-travel request `(ask, fromStopOrEnd)` to be resolved by the machine adapter -/
+  pendingRewind : Option (RewindAsk × Bool) := none
+
+/-- Deterministic execution slice of `Session` saved at a machine checkpoint. -/
+structure SessionSnap where
+  transitions : Nat
+  steps : Nat
+  wasEsc : Bool
+  wasRethrow : Bool
+  stmtThrow : Bool
+  throwMin : Nat
+  throwRun : Option Nat
+  lastThrow : Option (Val F)
+  stopShown : Bool
+  parsesSeen : Nat
+  srcs : Sources
+  evals : Nat
+  functions : Nat
+  xferAt : Option Nat
+  rootBase : Nat
+
+def Session.snapOf (s : Session) : SessionSnap :=
+  { transitions := s.transitions, steps := s.steps, wasEsc := s.wasEsc, wasRethrow := s.wasRethrow,
+    stmtThrow := s.stmtThrow, throwMin := s.throwMin, throwRun := s.throwRun, lastThrow := s.lastThrow,
+    stopShown := s.stopShown, parsesSeen := s.parsesSeen, srcs := s.srcs, evals := s.evals,
+    functions := s.functions, xferAt := s.xferAt, rootBase := s.rootBase }
+
+def Session.restoreSnap (s : Session) (sn : SessionSnap) : Session :=
+  { s with
+    transitions := sn.transitions, steps := sn.steps, wasEsc := sn.wasEsc, wasRethrow := sn.wasRethrow,
+    stmtThrow := sn.stmtThrow, throwMin := sn.throwMin, throwRun := sn.throwRun, lastThrow := sn.lastThrow,
+    stopShown := sn.stopShown, parsesSeen := sn.parsesSeen, srcs := sn.srcs, evals := sn.evals,
+    functions := sn.functions, xferAt := sn.xferAt, rootBase := sn.rootBase, pendingRewind := none }
 
 instance : Nonempty Session := ⟨{}⟩
 
@@ -198,6 +253,8 @@ must look closer. -/
                       wasRethrow := rethrow, stmtThrow, throwMin, throwRun }
     let look := match s.mode with
       | .instr => true
+      | .toTransition t => s.transitions ≥ t
+      | .toStep st => isStep && steps ≥ st
       | .run => isStep && (!s.bps.isEmpty || !s.debuggerAt.isEmpty || !s.lineBps.isEmpty)
       | _ => isStep
     (if thrown then (if raised then Look.rethrow else Look.throw)
@@ -420,27 +477,40 @@ def sourceReq (r : Req) : IO Unit := do
   | some p => respond r (Json.mk [("content", .str (pointsText p.src)), ("mimeType", "text/javascript")])
   | none => refuse r "unknown source"
 
-/-- Where requests are served: before the run, at a pause, or after the run. -/
+/-- Where requests are served: before the run, at a pause, after the run, or rewinding. -/
 inductive Phase where
   | setup
   | paused (p : Paused)
   | ended
+  | rewind (ask : RewindAsk) (fromStopOrEnd : Bool)
 
 /-- Ends the process after answering `disconnect`. -/
 def disconnect (r : Req) : IO Unit := do
   respond r
   IO.Process.exit 0
 
+def parseBackGran (r : Req) : BackGran :=
+  match (r.arg? "granularity").bind Json.str? with
+  | some "instruction" => .instr
+  | some "statement" => .stmt
+  | _ => .step
+
+def parseBackMode (r : Req) : BackMode :=
+  match (r.arg? "mode").bind Json.str? with
+  | some "over" => .over
+  | some "out" => .out
+  | _ => .into
+
 /-- Refuses a request not served where it came: a run's request outside a pause, a second launch,
 or an unknown one. -/
 def refuseOutOfPlace (r : Req) : IO Unit :=
-  if ["continue", "next", "stepIn", "stepOut", "stackTrace", "scopes", "variables", "pause", "specHeap", "specState",
-      "specDiff", "gc"].contains r.command then
+  if ["continue", "next", "stepIn", "stepOut", "stepBack", "reverseContinue", "stepTo",
+      "stackTrace", "scopes", "variables", "pause", "specHeap", "specState", "specDiff", "gc"].contains r.command then
     refuse r "not paused"
   else if ["launch", "configurationDone"].contains r.command then refuse r "already launched"
   else refuse r s!"unknown request {r.command}"
 
-/-- Serves `r`: the next `Phase`, and whether it resumes the run (at a pause) or completes the launch (before it). -/
+/-- Serves `r`: the next `Phase`, and whether it resumes the run (at a pause), rewinds, or completes the launch (before it). -/
 def handle (ph : Phase) (r : Req) : IO (Phase × Bool) := do
   match r.command, ph with
   | "initialize", _ =>
@@ -486,6 +556,63 @@ def handle (ph : Phase) (r : Req) : IO (Phase × Bool) := do
       return (.paused p', false)
   | "pause", .paused _ => respond r; return (ph, false)
   | "disconnect", _ => disconnect r; return (ph, true)
+  | "reverseContinue", .paused p =>
+    let s ← session.get
+    if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+    respond r (Json.mk [("allThreadsContinued", true)])
+    return (.rewind .reverseContinue p.stop?.isSome, true)
+  | "reverseContinue", .ended =>
+    let s ← session.get
+    if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+    respond r (Json.mk [("allThreadsContinued", true)])
+    return (.rewind .reverseContinue true, true)
+  | "stepBack", .paused p =>
+    let s ← session.get
+    if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+    let gran := parseBackGran r
+    let mode := if p.stop?.isSome then .into else parseBackMode r
+    let jsHere := (p.frames ()).any fun f => f.node.any (s.srcs.knows ∘ nodeStamp)
+    let curIsStep := p.entered.isSome && p.stop?.isNone
+    respond r
+    return (.rewind (.stepBack gran mode p.depth (contextsOf p) jsHere curIsStep) p.stop?.isSome, true)
+  | "stepBack", .ended =>
+    let s ← session.get
+    if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+    let gran := parseBackGran r
+    respond r
+    return (.rewind (.stepBack gran .into 0 0 false false) true, true)
+  | "stepTo", .paused p =>
+    let s ← session.get
+    let tr? := (r.arg? "transitions").bind Json.nat?
+    let st? := (r.arg? "steps").bind Json.nat?
+    match tr?, st? with
+    | none, none => refuse r "stepTo requires steps or transitions"; return (ph, false)
+    | some t, _ =>
+      if p.stop?.isNone && t > s.transitions then
+        session.modify ({ · with mode := .toTransition t, reason := "step", stmtThrow := false })
+        respond r
+        return (ph, true)
+      else
+        if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+        respond r
+        return (.rewind (.stepTo (some (max 1 t)) none) p.stop?.isSome, true)
+    | none, some st =>
+      if p.stop?.isNone && st > s.steps then
+        session.modify ({ · with mode := .toStep st, reason := "step", stmtThrow := false })
+        respond r
+        return (ph, true)
+      else
+        if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+        respond r
+        return (.rewind (.stepTo none (some (max 1 st))) p.stop?.isSome, true)
+  | "stepTo", .ended =>
+    let s ← session.get
+    if s.transitions == 0 then refuse r "no recorded steps"; return (ph, false)
+    let tr? := ((r.arg? "transitions").bind Json.nat?).map (fun t => max 1 (min t s.transitions))
+    let st? := ((r.arg? "steps").bind Json.nat?).map (fun st => max 1 (min st (max 1 s.steps)))
+    if tr?.isNone && st?.isNone then refuse r "stepTo requires steps or transitions"; return (ph, false)
+    respond r
+    return (.rewind (.stepTo tr? st?) true, true)
   | cmd, .paused p =>
     let gran := (r.arg? "granularity").bind Json.str?
     let stmt := gran == some "statement"
@@ -531,23 +658,31 @@ def wholeStack (saved : List (Nat × (Unit → List FrameView))) (ctxs : List Na
     (([] : List FrameView), 0)).1
 
 /-- A transfer happens in this transition: the next run of the root, if any, is its resumption. -/
+def Session.noteXferPure (s : Session) : Session :=
+  if !s.live then s else { s with xferAt := some s.transitions }
+
 def noteXfer : BaseIO Unit :=
-  session.modify fun s => if !s.live then s else { s with xferAt := some s.transitions }
+  session.modify Session.noteXferPure
 
 /-- A run of the root starts with `contexts` on the stack (if some), unless a transfer just started it. -/
-def noteRoot : Option Nat → BaseIO Unit
-  | some contexts => session.modify fun s => if s.xferAt == some s.transitions then s else { s with rootBase := contexts }
-  | none => pure ()
+def Session.noteRootPure (s : Session) : Option Nat → Session
+  | some contexts => if s.xferAt == some s.transitions then s else { s with rootBase := contexts }
+  | none => s
+
+def noteRoot (contexts : Option Nat) : BaseIO Unit :=
+  session.modify (·.noteRootPure contexts)
 
 /-! Pausing. -/
 
 /-- The `stopped` event's body; `filter`: the exception filter that paused. -/
-def stoppedBody (reason : String) (p : Paused) (s : Session) (filter : Option String := none) (hits : List Nat := []) : Json :=
+def stoppedBody (reason : String) (p : Paused) (s : Session) (filter : Option String := none) (hits : List Nat := [])
+    (rewound : Bool := false) (stdout? : Option (Array String) := none) : Json :=
   let top := (p.frames ()).head?
   let spec := Json.mk [("alg", (top.map (·.name)).getD ""), ("secId", (top.map (·.secId)).getD ""),
     ("idx", .nat ((top.map (·.alg.idx)).getD 0)), ("path", (top.map (·.path)).getD ""), ("text", (top.map (·.text)).getD ""),
     ("spectec", (top.map (·.spectec)).getD ""), ("depth", .nat p.depth),
     ("steps", .nat s.steps), ("transitions", .nat s.transitions)]
+  let spec := if rewound then spec.set "rewound" (.bool true) else spec
   let spec := match top.bind (·.reading) with
     | some r => spec.set "reading" r
     | none => spec
@@ -563,6 +698,9 @@ def stoppedBody (reason : String) (p : Paused) (s : Session) (filter : Option St
   let body := Json.mk [("reason", reason), ("threadId", 1), ("allThreadsStopped", true), ("spec", spec),
     ("js", jsJson s.names s.srcs (p.frames ()) p.state)]
   let body := if hits.isEmpty then body else body.set "hitBreakpointIds" (.arr (hits.map Json.nat).toArray)
+  let body := match stdout? with
+    | some ls => body.set "stdout" (.arr (ls.map Json.str))
+    | none => body
   match filter with
   | some "throw" => body.set "description" "throw"
   | some "debugger" => body.set "description" "debugger statement"
@@ -596,25 +734,40 @@ def emitOutput (lines : List String) : IO Unit :=
 pause, then requests until one resumes; the end of the input ends the process. A resume keeps
 this pause's state and slots for the next, and clears the poll channel, so that a `pause` served
 at the pause does not pause again. -/
-def pauseAt (reason : String) (p : Paused) (filter : Option String := none) (hits : List Nat := []) : IO Unit := do
+def pauseAt (reason : String) (p : Paused) (filter : Option String := none) (hits : List Nat := [])
+    (rewound : Bool := false) : IO Unit := do
   let fs := p.frames ()
   let p := { p with frames := fun _ => fs }
   let s ← session.get
   let mut printed := s.printed
+  let mut rewoundStdout : Option (Array String) := none
   if let (some st, some c) := (p.state, s.printCell) then
     let lines := printedLines st c
-    emitOutput (lines.toList.drop s.printed)
+    if rewound then
+      rewoundStdout := some lines
+    else
+      emitOutput (lines.toList.drop s.printed)
     printed := lines.size
   let d := match s.prev, p.state with
     | some old, some new => some (diff old new)
     | _, _ => none
   session.modify ({ · with printed, diff := d, changed := changedSlots s.prevSlots fs })
-  emit (event · "stopped" (stoppedBody reason p (← session.get) filter hits))
+  emit (event · "stopped" (stoppedBody reason p (← session.get) filter hits rewound rewoundStdout))
   let some ph' ← serve (.paused p) | IO.Process.exit 0
-  let p := match ph' with | .paused p' => p' | _ => p
-  let fs := p.frames ()
-  session.modify fun s => { s with prev := p.state <|> s.prev, prevSlots := slotsSeen fs, diff := none, changed := [] }
-  pollReset
+  match ph' with
+  | .rewind ask fromStop =>
+    let fs := p.frames ()
+    session.modify fun s =>
+      { s with prev := p.state <|> s.prev, prevSlots := slotsSeen fs, diff := none, changed := [],
+               pendingRewind := some (ask, fromStop) }
+    pollReset
+  | _ =>
+    let p := match ph' with | .paused p' => p' | _ => p
+    let fs := p.frames ()
+    session.modify fun s =>
+      { s with prev := p.state <|> s.prev, prevSlots := slotsSeen fs, diff := none, changed := [],
+               pendingRewind := none }
+    pollReset
 
 /-- The nonterminals of a dynamic function's whole text and of its body (CreateDynamicFunction,
 spec.html:31839, 31835). -/
@@ -677,15 +830,21 @@ def Session.noteParse (s : Session) (st : State F) (k : Nat) : Session :=
         | none => s
       else s
 
+/-- Pure update for parses made since `parsesSeen`. -/
+def Session.noteParsesPure (s : Session) (parses : Nat) (st : Option (State F)) : Session :=
+  if parses == s.parsesSeen then s
+  else
+    let seen0 := s.parsesSeen
+    let s := { s with parsesSeen := parses }
+    match st with
+    | some st =>
+      if !s.armed then s
+      else (List.range' seen0 (parses - seen0)).foldl (·.noteParse st ·) s
+    | none => s
+
 /-- The parses made since the hooks last looked (`parses` so far), once armed (`noteParse`). -/
-def noteParses (parses : Nat) (st : Option (State F)) : IO Unit := do
-  let s ← session.get
-  if parses == s.parsesSeen then return
-  session.modify ({ · with parsesSeen := parses })
-  let some st := st | return
-  if !s.armed then return
-  let s := (List.range' s.parsesSeen (parses - s.parsesSeen)).foldl (·.noteParse st ·) s
-  session.modify ({ · with srcs := s.srcs, evals := s.evals, functions := s.functions })
+def noteParses (parses : Nat) (st : Option (State F)) : IO Unit :=
+  session.modify (·.noteParsesPure parses st)
 
 /-- The program's statement table, once its root Parse Node is in `st`: built, the line
 breakpoints resolved, and a `breakpoint` event (`changed`) sent for each. -/
@@ -702,6 +861,31 @@ def noteTable (st : Option (State F)) : IO Unit := do
 
 def callerContextSecId : String := "sec-runcallercontext"
 
+def Session.bpHit (s : Session) (entered : Option (AlgId × List Nat)) : Bool :=
+  match entered with
+  | some (a, p) => match s.bps.get? (a.clause, a.idx) with
+    | some ps => ps.contains p
+    | none => false
+  | none => false
+
+def Session.lineHits (s : Session) (entered : Option (AlgId × List Nat)) (nd? : Option StepNode) : List Nat :=
+  if s.lineAt.isEmpty || entered.isNone then []
+  else match nd? with
+    | some nd => if !nd.boundary then [] else match s.srcs.of? nd.stamp with
+      | some p => (s.lineAt.getD (p.ref, p.offset nd.stamp nd.lo) []).reverse
+      | none => []
+    | none => []
+
+def Session.dbgHit (s : Session) (entered : Option (AlgId × List Nat)) : Bool :=
+  match entered with
+  | some (a, [1]) => s.debuggerAt.contains (a.clause, a.idx)
+  | _ => false
+
+def Session.hasJsPos (s : Session) (nodes : Unit → List F.Node) (frames : Unit → List FrameView) : Bool :=
+  (nodes ()).any (s.srcs.knows ∘ nodeStamp) &&
+    !(((frames ()).takeWhile fun f => !f.node.any (s.srcs.knows ∘ nodeStamp)).any fun f =>
+      s.names.secId f.alg == callerContextSecId)
+
 /-- Where `tick` said to look: notes the new parses, then pauses where the poll channel asks, at a
 breakpoint on the step entered, or as the mode says. Lazy: the depth, the entered step's node, the
 execution context stack's length and the frames' nodes, innermost first; `parses`: the parses made
@@ -713,32 +897,20 @@ def consider (entered : Option (AlgId × List Nat)) (depth : Unit → Nat) (node
   let s ← session.get
   if let some p := s.poll then
     if s.pollDue && (← pollSet p) then return ← pauseAt "pause" (paused ())
-  let bp := match entered with
-    | some (a, p) => match s.bps.get? (a.clause, a.idx) with
-      | some ps => ps.contains p
-      | none => false
-    | none => false
+  let bp := s.bpHit entered
   -- the line breakpoints on the boundary entered
-  let hits := if s.lineAt.isEmpty || entered.isNone then []
-    else match node () with
-      | some nd => if !nd.boundary then [] else match s.srcs.of? nd.stamp with
-        | some p => (s.lineAt.getD (p.ref, p.offset nd.stamp nd.lo) []).reverse
-        | none => []
-      | none => []
-  let dbg := match entered with
-    | some (a, [1]) => s.debuggerAt.contains (a.clause, a.idx)
-    | _ => false
+  let hits := if s.lineAt.isEmpty || entered.isNone then [] else s.lineHits entered (node ())
+  let dbg := s.dbgHit entered
   let boundary := fun (_ : Unit) => entered.isSome && match node () with
     | some nd => nd.boundary && s.srcs.knows nd.stamp
     | none => false
   -- under RunCallerContext, a generator's or async function's context is removed and its caller
   -- not yet resumed: the frames' position is the suspended code's
-  let jsPos := fun (_ : Unit) =>
-    (nodes ()).any (s.srcs.knows ∘ nodeStamp) &&
-      let fs := (paused ()).frames ()
-      !((fs.takeWhile fun f => !f.node.any (s.srcs.knows ∘ nodeStamp)).any fun f => s.names.secId f.alg == callerContextSecId)
+  let jsPos := fun (_ : Unit) => s.hasJsPos nodes (fun _ => (paused ()).frames ())
   let reason? := if bp || !hits.isEmpty then some "breakpoint" else match s.mode with
     | .instr => some s.reason
+    | .toTransition t => if s.transitions ≥ t then some s.reason else none
+    | .toStep st => if entered.isSome && s.steps ≥ st then some s.reason else none
     | .stepIn => if entered.isSome then some s.reason else none
     | .next d => if entered.isSome && depth () ≤ d then some s.reason else none
     | .out d => if entered.isSome && depth () < d then some s.reason else none
@@ -764,17 +936,19 @@ def thrownValue : Val F → Val F
   | .comp _ x _ => x
   | v => v
 
+def Session.throwHitPure (s : Session) (v : Val F) (raised : Bool) : Bool × Session :=
+  let seen := s.lastThrow.any fun l =>
+    sameObject l v || (raised && sameObject (thrownValue l) (thrownValue v))
+  if seen then (false, s) else (true, { s with lastThrow := some v })
+
 /-- The control starts to escape with the throw completion `v` (`raised`: by `?`): pauses with
 the `throw` filter, unless the last such pause was at `v` itself, passed on out of a run, or `?`
 raises a completion of the same [[Value]], passed on. Each throw made by a step pauses; a
 completion made as a value pauses where it is first raised, unless it carries the value of the
 last pause. -/
 def onThrow (v : Val F) (raised : Bool) (paused : Unit → Paused) : IO Unit := do
-  let seen := (← session.get).lastThrow.any fun l =>
-    sameObject l v || (raised && sameObject (thrownValue l) (thrownValue v))
-  if !seen then
-    session.modify ({ · with lastThrow := some v })
-    pauseAt "exception" (paused ()) (some "throw")
+  let hit ← session.modifyGet (·.throwHitPure v raised)
+  if hit then pauseAt "exception" (paused ()) (some "throw")
 
 /-- A run ended in a stop: pauses there with the `stop` filter, once per stop (not again as it
 unwinds through the enclosing runs). -/
@@ -806,11 +980,17 @@ def arm (prog : Option Program := none) (printCell : Option Nat := none) (mods :
     emit (event · "loadedSource" (Json.mk [("reason", "new"), ("source", p.sourceJson)]))
 
 /-- The run's end: the lines `print` wrote not yet sent (`output`) and the outcome (`terminated`),
-then requests until the input ends or `disconnect`. -/
-def finish (outcome : String) (code : UInt32) (printed : List String) : IO Unit := do
-  let s ← session.modifyGet fun s => (s, { s with armed := false, stopInSetup := false, prev := none })
+then requests until the input ends, `disconnect`, or a reverse request rewinds into the run (`true`). -/
+def finish (outcome : String) (code : UInt32) (printed : List String) : IO Bool := do
+  let s ← session.modifyGet fun s =>
+    (s, { s with armed := false, stopInSetup := false, printed := printed.length, pendingRewind := none })
   emitOutput (printed.drop s.printed)
   emit (event · "terminated" (Json.mk [("outcome", outcome), ("exitCode", .nat code.toNat)]))
-  let _ ← serve .ended
+  match ← serve .ended with
+  | some (.rewind ask _) =>
+    session.modify ({ · with armed := s.armed, stopInSetup := s.stopInSetup, pendingRewind := some (ask, true) })
+    pollReset
+    return true
+  | _ => return false
 
 end Debugger

@@ -39,6 +39,10 @@ Requests (`Debugger.Session` serves them):
   length d: `stepIn` pauses at the next statement boundary (step 1 of the outermost frame on a
   statement node), `next` at the next one at most d deep or the first JS-positioned step less deep
   (a return lands at the call), `stepOut` at that step; after a throw escapes, at a boundary only;
+- `reverseContinue`, `stepBack` (`granularity: "instruction"` or `"statement"`, `mode: "in" | "over" | "out"`,
+  default `"in"`), `stepTo` {steps? | transitions?}: time-travel / reverse execution from a pause (including
+  a `stop` pause) or after `terminated`, deterministic replay from copy-on-write `ChunkedHeap` checkpoints;
+  a rewound `stopped` carries `spec.rewound: true` and `stdout` (the lines printed up to that point);
 - `pause`: requests are read only at a pause, so while the run goes on the client also sets the
   poll channel (`--dbg-poll`, `Debugger.Session`); the run pauses (`stopped`, reason `pause`) and then
   answers it;
@@ -121,8 +125,9 @@ def exceptionFilters : Json :=
 /-- The reply to `initialize`. -/
 def capabilities : Json :=
   Json.mk [("supportsConfigurationDoneRequest", true), ("supportsSteppingGranularity", true),
-    ("supportsSpecBreakpoints", true), ("supportsBreakpointLocationsRequest", true),
-    ("supportsGCRequest", true), ("exceptionBreakpointFilters", exceptionFilters)]
+    ("supportsStepBack", true), ("supportsSpecBreakpoints", true),
+    ("supportsBreakpointLocationsRequest", true), ("supportsGCRequest", true),
+    ("exceptionBreakpointFilters", exceptionFilters)]
 
 /-- The one thread. -/
 def threads : Json := Json.mk [("threads", .arr #[Json.mk [("id", 1), ("name", "agent")]])]

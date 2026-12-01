@@ -82,6 +82,7 @@ export class Model {
     // module (a bundle's)}
     this.sources = new Map();
     this.sourceShown = 0;
+    this.lastTransitions = 0;
     this.notation = config.notation === "spectec" ? "spectec" : "ecma";
   }
 
@@ -158,6 +159,7 @@ export class Model {
     this.locating = null;
     this.sources = new Map();
     this.sourceShown = 0;
+    this.lastTransitions = 0;
     this.gen++;
     this.emit("output");
     this.emit("sources");
@@ -191,8 +193,9 @@ export class Model {
     if (!this.session) return;
     this.end();
     this.snap = null;
+    this.state = "ended";
     this.log("exit", "stopped");
-    this.setState("ended");
+    this.emit("state");
   }
 
   end() {
@@ -224,7 +227,7 @@ export class Model {
       this.snap = null;
       this.log("terminated", `terminated: ${m.body.outcome} (exit code ${m.body.exitCode})`);
       this.setState("terminated");
-      s.request("disconnect");
+      if (!this.capabilities?.supportsStepBack) s.request("disconnect");
     }
   }
 
@@ -239,6 +242,14 @@ export class Model {
   // A new pause: the snapshot, then stackTrace, scopes and the Slots, pipelined.
   show(s, body) {
     const gen = ++this.gen;
+    if (body.spec?.transitions != null) this.lastTransitions = body.spec.transitions;
+    this.ending = null;
+    if (body.spec?.rewound && Array.isArray(body.stdout)) {
+      const kept = this.output.filter((o) => o.category === "stderr");
+      const rolled = body.stdout.map((l) => ({ category: "stdout", text: `${l}\n` }));
+      this.output.splice(0, this.output.length, ...kept, ...rolled);
+      this.emit("output");
+    }
     this.snap = {
       gen, stopped: body, frames: [], totalFrames: null, selected: 0, jsFrames: null, jsSelected: null,
       scopes: new Map(), vars: new Map(), spec: new Map(), gcStats: null,
@@ -563,6 +574,63 @@ export class Model {
 
   jsOut() {
     return this.resume("stepOut", { granularity: "statement" });
+  }
+
+  // Whether reverse / time-travel stepping is available right now.
+  canReverse() {
+    if (!this.session || !this.capabilities?.supportsStepBack) return false;
+    if (this.state === "terminated") return this.lastTransitions > 0 || this.ending !== null;
+    if (this.state !== "paused") return false;
+    const sp = this.snap?.stopped?.spec;
+    return Boolean(sp?.stop || (sp?.steps ?? 0) > 1);
+  }
+
+  reverseResume(command, args = {}) {
+    if ((this.state !== "paused" && this.state !== "terminated") || !this.session) return false;
+    this.snap = null;
+    this.ending = null;
+    this.setState("running");
+    this.session.request(command, { threadId: 1, ...args });
+    return true;
+  }
+
+  reverseCont() {
+    return this.reverseResume("reverseContinue");
+  }
+
+  stepBack() {
+    return this.reverseResume("stepBack");
+  }
+
+  stepBackOver() {
+    return this.reverseResume("stepBack", { mode: "over" });
+  }
+
+  stepBackOut() {
+    return this.reverseResume("stepBack", { mode: "out" });
+  }
+
+  stepBackInstruction() {
+    return this.reverseResume("stepBack", { granularity: "instruction" });
+  }
+
+  jsBack() {
+    return this.reverseResume("stepBack", { granularity: "statement", mode: "over" });
+  }
+
+  jsBackIn() {
+    return this.reverseResume("stepBack", { granularity: "statement", mode: "in" });
+  }
+
+  jsBackOut() {
+    return this.reverseResume("stepBack", { granularity: "statement", mode: "out" });
+  }
+
+  stepTo({ steps, transitions } = {}) {
+    const args = {};
+    if (steps !== undefined) args.steps = steps;
+    if (transitions !== undefined) args.transitions = transitions;
+    return this.reverseResume("stepTo", args);
   }
 
   // Asks the running engine to pause; the pause is shown.

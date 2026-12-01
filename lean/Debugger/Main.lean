@@ -97,29 +97,31 @@ def main (argv : List String) : IO UInt32 := do
   let args := ((((l.arg? "args").bind Json.arr?).getD #[]).filterMap Json.str?).toList
   let path := (l.arg? "program").bind Json.str?
   let (o, text) ← match parse {} args, ← launchText l with
-    | .error e, _ | _, .error e => Debugger.finish s!"stop: {e}" 2 []; return (0 : UInt32)
+    | .error e, _ | _, .error e => let _ ← Debugger.finish s!"stop: {e}" 2 []; return (0 : UInt32)
     | .ok o, .ok text => pure (o, text)
   let ld ← match ← loadLaunch o path text with
     | .ok ld => pure ld
-    | .error e => Debugger.finish s!"stop: bundle: {e}" 2 []; return (0 : UInt32)
+    | .error e => let _ ← Debugger.finish s!"stop: bundle: {e}" 2 []; return (0 : UInt32)
   for w in ld.warnings do IO.eprintln w
   let read : IO (List (Array Nat)) := o.preludes.mapM fun (p : String) => do pure (points (← IO.FS.readFile p))
   let pres ← match ← read.toBaseIO with
     | .ok ps => pure (ps ++ ld.scripts.map points)
-    | .error e => Debugger.finish s!"stop: {e}" 2 []; return (0 : UInt32)
+    | .error e => let _ ← Debugger.finish s!"stop: {e}" 2 []; return (0 : UInt32)
   let o := withLoaded o ld
   let src := points ld.text
-  -- The program from the state after set-up and the preludes.
+  -- The program from the state after set-up and the preludes; re-enters on post-termination rewind.
   let go (c : Cells) (s : State F) : IO Unit := do
     let cm := { c with modules := o.modules, resolve := o.resolve }
     let prog : Debugger.Program := { path, src, stamp := s.parses }
     let (prog, mods) := match o.source with
       | .module key => bundlePrograms prog key ld.bundle
       | _ => (prog, [])
+    Debugger.Machine.resetHistory
     Debugger.arm (some prog) (some c.out) mods #[cm.out, cm.realm]
-    let r := runFrom (dispatchW o #[cm.out, cm.realm]) o.host o.jobs cm s src o.source
-    let (line, code, out, _) ← report o (cm, r)
-    Debugger.finish line code out
+    repeat do
+      let r := runFrom (dispatchW o #[cm.out, cm.realm]) o.host o.jobs cm s src o.source
+      let (line, code, out, _) ← report o (cm, r)
+      if !(← Debugger.finish line code out) then break
   -- That state from a snapshot (`ECMA_SNAPSHOT`, as ecma-run's) where there is one, else written as one.
   let dir ← IO.getEnv "ECMA_SNAPSHOT"
   let dir := if o.resolve then none else dir
@@ -131,7 +133,9 @@ def main (argv : List String) : IO UInt32 := do
     | none => pure none
   match snap with
   | some (c, s) => go c s
-  | none => match setup (dispatchW { o with gc := false }) o.host SpecRun.s0 with
+  | none =>
+    Debugger.Machine.resetHistory
+    match setup (dispatchW { o with gc := false }) o.host SpecRun.s0 with
     | .ok c s =>
       let cm := { c with modules := o.modules, resolve := o.resolve }
       let c := if o.resolve then cm else c
@@ -141,10 +145,10 @@ def main (argv : List String) : IO UInt32 := do
         go c s
       | .ended _ _ r =>
         let (line, code, out, _) ← report o (c, r)
-        Debugger.finish line code out
+        let _ ← Debugger.finish line code out
     | r =>
       let (line, code, out, _) ← report o ({ out := (0 : Nat), realm := (0 : Nat) }, setupFailed r)
-      Debugger.finish line code out
+      let _ ← Debugger.finish line code out
   return 0
 
 end Debugger.Main

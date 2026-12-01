@@ -1,0 +1,81 @@
+// Reverse / time-travel debugging: post-termination reverseContinue to throw origin,
+// statement stepBack with stdout rollback, spec stepBack (in / over / out), instruction
+// stepBack, stepTo (backward and forward), and re-running forward.
+{"send": {"command": "initialize"}}
+{"expect": {"type": "response", "command": "initialize", "success": true, "body": {"supportsStepBack": true}}}
+{"expect": {"type": "event", "event": "initialized"}}
+{"send": {"command": "launch", "arguments": {"program": "${program}"}}}
+{"expect": {"type": "response", "command": "launch", "success": true}}
+{"send": {"command": "configurationDone"}}
+{"expect": {"type": "response", "command": "configurationDone", "success": true}}
+{"expect": {"type": "event", "event": "output", "body": {"category": "stdout", "output": "one\ntwo=11\n"}}}
+{"expect": {"type": "event", "event": "terminated", "body": {"outcome": "throw: RangeError: neg", "exitCode": 1}}}
+
+// Enable `throw` filter AFTER termination and reverseContinue directly to the ThrowStatement!
+{"send": {"command": "setExceptionBreakpoints", "arguments": {"filters": ["throw"]}}}
+{"expect": {"type": "response", "command": "setExceptionBreakpoints", "success": true}}
+{"send": {"command": "reverseContinue"}}
+{"expect": {"type": "response", "command": "reverseContinue", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "exception", "description": "throw", "spec": {"secId": "sec-throw-statement-runtime-semantics-evaluation", "rewound": true, "steps": "${=throwSteps}"}, "js": {"line": 3}, "stdout": ["one", "two=11"]}}}
+
+// Step back by statements (`mode: "over"`): line 3 (ThrowStatement) -> line 3 (IfStatement) -> line 10 (add(-1)) -> line 9 (print("two=" + y), rolling back "two=11"!)
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 3}, "stdout": ["one", "two=11"]}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 3}, "stdout": ["one", "two=11"]}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 10}, "stdout": ["one", "two=11"]}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 9}, "stdout": ["one"]}}}
+
+// Step back over `var y = add(1);` (skipping add(1)'s body!) to line 8, then line 7 (`o.x = 2;`), then line 6 (`print("one");` -> stdout: [])
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 8}, "stdout": ["one"]}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "spec": {"steps": "${=line7Steps}", "transitions": "${=line7Trans}"}, "js": {"line": 7}, "stdout": ["one"]}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "statement", "mode": "over"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "js": {"line": 6}, "stdout": []}}}
+
+// Step forward over `print("one");` -> re-emits `"one\n"` and lands at line 7 with exact same step & transition count!
+{"send": {"command": "next", "arguments": {"granularity": "statement"}}}
+{"expect": {"type": "response", "command": "next", "success": true}}
+{"expect": {"type": "event", "event": "output", "body": {"category": "stdout", "output": "one\n"}}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "spec": {"steps": "${line7Steps}", "transitions": "${line7Trans}"}, "js": {"line": 7}}}}
+
+// Single spec step forward & back, and single instruction step forward & back
+{"send": {"command": "stepIn"}}
+{"expect": {"type": "response", "command": "stepIn", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step"}}}
+{"send": {"command": "stepBack"}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "spec": {"steps": "${line7Steps}", "transitions": "${line7Trans}"}}}}
+{"send": {"command": "stepIn", "arguments": {"granularity": "instruction"}}}
+{"expect": {"type": "response", "command": "stepIn", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step"}}}
+{"send": {"command": "stepBack", "arguments": {"granularity": "instruction"}}}
+{"expect": {"type": "response", "command": "stepBack", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "spec": {"transitions": "${line7Trans}"}}}}
+
+// Jump forward via `stepTo` to `throwSteps`, then jump back to step 1 (entry), then continue to end!
+{"send": {"command": "setExceptionBreakpoints", "arguments": {"filters": []}}}
+{"expect": {"type": "response", "command": "setExceptionBreakpoints", "success": true}}
+{"send": {"command": "stepTo", "arguments": {"steps": "${throwSteps}"}}}
+{"expect": {"type": "response", "command": "stepTo", "success": true}}
+{"expect": {"type": "event", "event": "output", "body": {"category": "stdout", "output": "two=11\n"}}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "step", "spec": {"steps": "${throwSteps}"}, "js": {"line": 3}}}}
+{"send": {"command": "reverseContinue"}}
+{"expect": {"type": "response", "command": "reverseContinue", "success": true}}
+{"expect": {"type": "event", "event": "stopped", "body": {"reason": "entry", "spec": {"secId": "sec-parse-script", "steps": 1}, "stdout": []}}}
+{"send": {"command": "continue"}}
+{"expect": {"type": "response", "command": "continue", "success": true}}
+{"expect": {"type": "event", "event": "output", "body": {"category": "stdout", "output": "one\ntwo=11\n"}}}
+{"expect": {"type": "event", "event": "terminated", "body": {"outcome": "throw: RangeError: neg", "exitCode": 1}}}
+{"send": {"command": "disconnect"}}
+{"expect": {"type": "response", "command": "disconnect", "success": true}}
