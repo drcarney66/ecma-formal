@@ -352,16 +352,32 @@
       var isInlineDbgKey = function (e) {
         if (e.key === "F8" || e.key === "F9" || e.key === "F10" || e.key === "F11") return true;
         if (e.altKey) return false;
-        return e.key === "c" || e.key === "s" || e.key === "i" || e.key === "o" || e.key === "n" || e.key === "r" ||
-          e.key === "b" || e.key === "B" || e.key === "C" || e.key === "N" || e.key === "S" ||
+        return e.key === "c" || e.key === "C" || e.key === "n" || e.key === "N" ||
+          e.key === "s" || e.key === "S" || e.key === "i" || e.key === "I" ||
+          e.key === "o" || e.key === "O" || e.key === "b" || e.key === "g" || e.key === "r" ||
           e.key === "v" || e.key === "1" || e.key === "2" || e.key === "3";
       };
+
+      var postInlineShift = function (on) {
+        if (!step3Frame || slides[idx].id !== "slide-step-3" || step < 1) return;
+        try {
+          if (step3Frame.contentWindow) {
+            step3Frame.contentWindow.postMessage({ type: "dbg-shift", shiftKey: !!on }, location.origin);
+          }
+        } catch (err) { /* none */ }
+      };
+
+      document.addEventListener("keyup", function (e) {
+        if (e.key === "Shift") postInlineShift(false);
+      });
+      window.addEventListener("blur", function () { postInlineShift(false); });
 
       document.addEventListener("keydown", function (e) {
         if (e.ctrlKey || e.metaKey) return;
         if (modal && !modal.hidden) return;
         var tag = e.target && e.target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.key === "Shift") postInlineShift(true);
         if (step3Frame && slides[idx].id === "slide-step-3" && step >= 1 && isInlineDbgKey(e)) {
           e.preventDefault();
           try {

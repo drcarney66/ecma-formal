@@ -32,6 +32,15 @@ body.dbg * { box-sizing: border-box; }
 #dbg-head { padding: .4em .6em; border-bottom: 1px solid var(--dbg-line); background: var(--surface, #f6f6f6); }
 #controls { display: flex; flex-wrap: wrap; gap: .25em; align-items: center; }
 #controls label { margin-left: .6em; }
+#rev-indicator {
+  font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: .15em .5em; border-radius: 999px;
+  border: 1px dashed var(--dbg-line); color: var(--dbg-dim); opacity: .5; user-select: none;
+  transition: background .1s ease, color .1s ease, border-color .1s ease, opacity .1s ease;
+}
+#rev-indicator.on {
+  opacity: 1; background: var(--owed-bg, #f8eedd); border: 1px solid var(--focus, #e08a00);
+  color: var(--owed, #8a5a00); box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus, #e08a00) 28%, transparent);
+}
 #build-row { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-top: .35em; }
 #build-row label, #build-row .head-label, #build-row .head-sep { color: var(--dbg-dim); }
 #build-note { color: var(--dbg-dim); flex: 1 1 20rem; min-width: 0; }
