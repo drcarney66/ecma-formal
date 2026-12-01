@@ -2,7 +2,7 @@
 
 - **Location:** §22.2.1 Patterns (`#sec-patterns`), the production IdentityEscape, with §12.7 Names and Keywords
   (`#sec-names-and-keywords`, UnicodeIDContinue), reached from §22.2.3.4 ParsePattern (`#sec-parsepattern`), step 4.a.
-- **Kind:** contradiction (an unrecorded normative change: a change of the Unicode Standard turned valid patterns into
+- **Kind:** proposed normative change (an unrecorded normative change: a change of the Unicode Standard turned valid patterns into
   SyntaxErrors).
 - **Model erratum:** `IdentityEscapeJoinControls`, baked-in SpecTec reading proposed (`kind="proposal"`, layer `parser`,
   `spec/spectec/04-grammar-regexp.spectec`); its readings: literal, proposed.

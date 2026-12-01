@@ -36,13 +36,15 @@ OrdinarySetWithOwnDescriptor:
 
 ## Problem
 
-The Assert rests on the answer _receiver_.[[GetOwnProperty]] gave one step before. For an ordinary receiver that
-answer is the receiver's own property, and the Assert holds. For a Proxy receiver it is the trap's answer, and step
-10.e lets the trap report *undefined* for a configurable property of an extensible target. Then step 2.d.i either
-reads "have a property" as the receiver's own properties, which a Proxy exotic object does not hold, so the Assert
-holds for every Proxy and says nothing; or it looks through the Proxy to its target, which has the property, so the
-Assert fails in a conforming execution. Neither reading makes it a useful invariant, and step 2.d.ii does not need
-it: CreateDataProperty calls _receiver_.[[DefineOwnProperty]], which handles a property that exists.
+The Assert rests on the answer _receiver_.[[GetOwnProperty]] gave one step before. Read literally ("have a property"
+includes inherited properties per §6.1.7, since "own" is omitted), it fails even for an ordinary receiver inheriting
+_propertyKey_ (for example, assigning to `r.x` when `r = Object.create({ x: 1 })`). Read on own properties only, it
+holds for an ordinary receiver, but for a Proxy receiver it rests on the trap's answer, and step 10.e lets the trap
+report *undefined* for a configurable property of an extensible target. Then step 2.d.i either reads "have a property"
+as the receiver's own storage, which a Proxy exotic object does not hold, so the Assert holds for every Proxy and says
+nothing; or it looks through the Proxy to its target, which has the property, so the Assert fails in a conforming
+execution. Neither reading makes it a useful invariant, and step 2.d.ii does not need it: CreateDataProperty calls
+_receiver_.[[DefineOwnProperty]], which handles a property that exists.
 
 ## Examples
 

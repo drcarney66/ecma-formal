@@ -1,7 +1,7 @@
 # 63. Annex B.3.2 type errors (`Early Errors for _func_`, `Contains` on Parse Nodes), §B.3.3 synthetic blocks, and §B.1.1 comment ambiguity
 
 - **Location:** §10.2.11 FunctionDeclarationInstantiation (`#sec-functiondeclarationinstantiation`), §16.1.7
-  GlobalDeclarationInstantiation (`#sec-globaldeclarationinstantiation`), and §19.2.1.3 EvalDeclarationInstantiation
+  GlobalDeclarationInstantiation (`#sec-globaldeclarationinstantiation`), and §19.2.1.4 EvalDeclarationInstantiation
   (`#sec-evaldeclarationinstantiation`); §B.3.3 FunctionDeclarations in IfStatement Statement Clauses
   (`#sec-functiondeclarations-in-ifstatement-statement-clauses`); §B.1.1 HTML-like Comments (`#sec-html-like-comments`).
 - **Kind:** type errors in normative Annex B steps, undefined synthetic AST nodes, and a lexical trivia ambiguity.
@@ -38,8 +38,9 @@
    around child `FunctionDeclaration` spans (`asIfSource`) and redirects early errors (including inside reparsed covers
    via `LinEarly.linTree`) and SDOs through `$CoveredBy(|IfStatement|, node)`.
 3. **Ambiguous `MultiLineComment` in §B.1.1.** Because §B.1.1 *extends* §12.4's `MultiLineComment` and makes
-   `HTMLCloseComment?` optional, every multi-line comment with a newline and no `-->` (`/*a\nb*/`) has two lexical
-   derivations; SpecTec existentially quantifies trivia trees in `Scans` so `ParseLaws.complete` holds.
+   `HTMLCloseComment?` optional, every multi-line comment with a newline and no `-->` (`/*a\nb*/`) has two lexical CFG
+   derivations (unobservable in prose since comments are discarded with no SDOs, but relevant when checking lexical
+   derivation uniqueness); SpecTec existentially quantifies trivia trees in `Scans` so `ParseLaws.complete` holds.
 
 ## Examples
 

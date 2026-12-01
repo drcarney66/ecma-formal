@@ -6,7 +6,7 @@
 - **Model erratum:** `NativeFunctionInitialName`, baked-in SpecTec reading literal for non-PropertyName `[[InitialName]]`
   values such as `"a b"` (where no String meets both requirements and the run stops at `stop: residue`), paired with two
   non-literal choices: `S20.spectec` allows an empty `""` `[[InitialName]]` without requiring a `|PropertyName|` Parse Node
-  (so anonymous built-ins such as `(() => {}).bind().toString()` succeed), and `NativeFunctionSource`
+  (so anonymous built-ins such as `Proxy.revocable({}, {}).revoke.toString()` succeed), and `NativeFunctionSource`
   (`spec/spectec/prose/20-host-laws-order.spectec`) narrows `.ok` representations to `function ` N `() { [native code] }`
   with N empty or an ASCII name (optionally after `get ` or `set `, or `[Symbol.` name `]`).
 - **Upstream:** Checked 2026-11-19: related: PR #2695 (open, 2022-03), "Normative: Allow toString of a built-in

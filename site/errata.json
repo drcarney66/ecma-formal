@@ -255,6 +255,23 @@
     "clause": "sec-abstract-module-records",
     "quote": "This specification defines the abstract subclass named Cyclic Module Record and its concrete subclass named Source Text Module Record."
    }
+  ],
+  "IfAbruptRejectPromiseInPromiseReturn": [
+   {
+    "clause": "sec-smr-Evaluate",
+    "where": "step 14",
+    "quote": "IfAbruptRejectPromise(_result_, _promiseCapability_)."
+   },
+   {
+    "clause": "sec-asyncfromsynciteratorcontinuation",
+    "where": "steps 1, 3, 5, 8",
+    "quote": "IfAbruptRejectPromise(_done_, _promiseCapability_)."
+   },
+   {
+    "clause": "sec-ifabruptrejectpromise",
+    "where": "step 2.a",
+    "quote": "Perform ? Call(_capability_.[[Reject]], *undefined*, « _value_.[[Value]] »)."
+   }
   ]
  },
  "programs": {
@@ -2349,7 +2366,13 @@
   "WeakRefAllCellsAndSuspendWaiter": {
    "items": [],
    "notes": [
-    "SpecTec bakes in four prose/signature fixes: Cell.Emptied (25-host-laws-changes.spectec) empties *all* matching FinalizationRegistry cells rather than step 1.b's single `_cell_` per registry; $SuspendAgentUntil matches NotifyWaiter's Waiter Record parameter rather than `_thisAgent_` (#3328); $CanonicalPropertyValue selects UCD PropertyValueAliases.txt field 3 instead of a nonexistent \"Canonical property value\" column; and 00-decls.spectec declares `super [#\"Module Record\"]` on `#\"Synthetic Module Record\"` and models Private Name's `[[Description]]` as a Record field (docs/spec-issues/68-weakref-cells-and-unicode-sorts.md)."
+    "SpecTec bakes in four prose/signature fixes: Cell.Emptied (25-host-laws-changes.spectec) empties *all* matching FinalizationRegistry cells rather than step 1.b's single `_cell_` per registry; $SuspendAgentUntil matches NotifyWaiter's Waiter Record parameter rather than `_thisAgent_` (#3328); $CanonicalPropertyValue selects UCD PropertyValueAliases.txt field 3 instead of a nonexistent \"Canonical property value\" column; and 00-decls.spectec declares `super [#\"Module Record\"]` on `#\"Synthetic Module Record\"` where §16.2.1.5 omits it (docs/spec-issues/68-weakref-cells-and-unicode-sorts.md)."
+   ]
+  },
+  "IfAbruptRejectPromiseInPromiseReturn": {
+   "items": [],
+   "notes": [
+    "Both Synthetic Module Record.Evaluate (§16.2.1.8.4.5 step 14) and AsyncFromSyncIteratorContinuation (§27.1.5.4 steps 3, 5, 8) declare non-Completion return type `a Promise`, yet invoke `IfAbruptRejectPromise`, whose §27.5.1.1.1 / §5.2.4.3 expansion contains `Perform ? Call(_capability_.[[Reject]], …)` (returning an abrupt Completion Record on throw). SpecTec keeps the literal steps; the proposed reading replaces `IfAbruptRejectPromise` with `! Call(_promiseCapability_.[[Reject]], …)` and `Return _promiseCapability_.[[Promise]]` (docs/spec-issues/69-ifabruptrejectpromise-in-promise-return.md)."
    ]
   }
  }

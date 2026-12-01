@@ -144,3 +144,4 @@ writeup	kind	ref	state	date	title	checked_on
 67	commit	1babaf809	exists	2024-05-23	Editorial: Rework memory model relations (#3321)	2026-11-19
 68	issue	3328	open	2024-05-15	Typo in step 7 of the SuspendThisAgent abstract operation	2026-11-19
 68	search	"Canonical property value" and "sole concrete subclass Source Text Module Record"	searched	2026-11-19	tc39/ecma262 issues and pull requests	2026-11-19
+69	search	"IfAbruptRejectPromise" with "sec-smr-Evaluate" and "AsyncFromSyncIteratorContinuation"	searched	2026-12-01	tc39/ecma262 issues and pull requests	2026-12-01

@@ -1,6 +1,6 @@
 # Lean comes from the flake's dev shell (lean-toolchain records the same version for editors).
 name = "ecma-formal"
-defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "Unicode", "Ecma", "Engine", "Debugger"]
+defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "Unicode", "Ecma", "Engine", "Debugger", "Typecheck"]
 
 # The Unicode Character Database's tables (Unicode/Gen) and operations: no dependency on Ecma.
 [[lean_lib]]
@@ -50,3 +50,14 @@ root = "Debugger.Main"
 name = "ecma-print"
 srcDir = "lean"
 root = "SpecPrint"
+
+# Static flow-sensitive type and invariant checker over Ecma: imports only Ecma.
+[[lean_lib]]
+name = "Typecheck"
+srcDir = "lean"
+globs = ["Typecheck.+"]
+
+[[lean_exe]]
+name = "ecma-typecheck"
+srcDir = "lean"
+root = "Typecheck.Main"

@@ -1,7 +1,7 @@
 # 60. Annex B.3.2 block-function replacement steps return `~unused~` instead of `~empty~`
 
 - **Location:** §10.2.11 FunctionDeclarationInstantiation (`#sec-functiondeclarationinstantiation`), §16.1.7
-  GlobalDeclarationInstantiation (`#sec-globaldeclarationinstantiation`), and §19.2.1.3 EvalDeclarationInstantiation
+  GlobalDeclarationInstantiation (`#sec-globaldeclarationinstantiation`), and §19.2.1.4 EvalDeclarationInstantiation
   (`#sec-evaldeclarationinstantiation`), the Annex B.3.2 replacement steps, against §15.2.6 Runtime Semantics:
   Evaluation (`#sec-function-definitions-runtime-semantics-evaluation`).
 - **Kind:** contradiction / wrong completion value (`eval("{ function f() {} }")` would yield `~unused~` instead of
@@ -18,7 +18,7 @@
 
 > 1. Return ~empty~.
 
-§10.2.11, §16.1.7, and §19.2.1.3 (the Annex B.3.2 replacement steps):
+§10.2.11, §16.1.7, and §19.2.1.4 (the Annex B.3.2 replacement steps):
 
 > When the |FunctionDeclaration| _funcDecl_ is evaluated, perform the following steps in place of the |FunctionDeclaration| Evaluation algorithm … Let _funcEnv_ be the running execution context's VariableEnvironment. … Return ~unused~.
 
