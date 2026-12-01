@@ -1094,7 +1094,7 @@ def @sec-atomics.add "Atomics.add" (kind builtin params [ta, index, value]) vars
     }
     else {
       assert x is ty {BigInt}
-      let sum = @sec-numeric-types-bigint-add(x, y)
+      let sum = ! @sec-numeric-types-bigint-add(x, y)
     }
     let sumBytes = @sec-numerictorawbytes(type, sum, isLittleEndian)
     assert expr $SameLength([sumBytes, xBytes, yBytes])
@@ -1229,7 +1229,7 @@ def @sec-atomics.sub "Atomics.sub" (kind builtin params [ta, index, value]) vars
     }
     else {
       assert x is ty {BigInt}
-      let difference = @sec-numeric-types-bigint-subtract(x, y)
+      let difference = ! @sec-numeric-types-bigint-subtract(x, y)
     }
     let differenceBytes = @sec-numerictorawbytes(type, difference, isLittleEndian)
     assert expr $SameLength([differenceBytes, xBytes, yBytes])

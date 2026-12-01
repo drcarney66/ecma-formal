@@ -48,11 +48,10 @@ Four prose-vs-signature defects where SpecTec bakes in a non-literal fix:
    `UnicodeMatchProperty` step 3's `"Canonical property name"` column), and both `UnicodeMatchProperty` and
    `UnicodeMatchPropertyValue` declare undefined return sorts while returning `a List of Unicode code points`. SpecTec's
    `$CanonicalPropertyValue` selects field 3 (the long property value name).
-4. **Metamodel sort omissions.** §16.2.1.5 states `Cyclic Module Record` is the *only* `Module Record` subclass, omitting
-   `Synthetic Module Record` (§16.2.1.8, used for JSON modules — `00-decls.spectec` declares `super [#"Module Record"]`
-   on `#"Synthetic Module Record"`); §6.2.11 calls `Private Name`'s `[[Description]]` an *"internal slot"* on a
-   non-Object (`00-decls.spectec` models it as a Record field); and §6.2.9 defines `block[i]` indexing only on `Data
-   Block` before declaring `Shared Data Block` disjoint (`lean/Ecma` indexes both uniformly).
+4. **`Abstract Module Records` omitting `Synthetic Module Record` (§16.2.1.5).** §16.2.1.5 states *"This specification
+   defines the abstract subclass named Cyclic Module Record and its concrete subclass named Source Text Module Record"*,
+   overlooking `Synthetic Module Record` (§16.2.1.8, used for JSON modules — `00-decls.spectec` declares
+   `super [#"Module Record"]` on `#"Synthetic Module Record"`).
 
 ## Examples
 

@@ -3,7 +3,7 @@ This document records every design decision, ambiguity resolution, active readin
 > [!NOTE]
 > Unlike the legacy `.emu` overlay, SpecTec bakes in **one** single resolved specification instead of carrying runtime errata toggles (`<emu-reading>`, `Ins.readings`, `Expr.prose`, `<emu-phrase>`), prose fallback channels, or HTML/SHA-256 overlays. Whenever a pinned ECMA-262 passage admitted multiple readings (errata vs. literal text, proposed fixes, undefined prose predicates, or ambiguous wording), the active reading was baked into SpecTec. Every such decision — together with alternatives and where the baked-in choice could be wrong — is documented below.
 ## Table of Contents
-1. [Active Errata, Non-Literal SpecTec Readings & Proposed Changes (56 entries)](#1-active-errata--proposed-normative-changes)
+1. [Active Errata, Non-Literal SpecTec Readings & Proposed Changes (57 entries)](#1-active-errata--proposed-normative-changes)
 2. [Grammar Readings, Rule Patches & Parser-Layer Choices](#2-grammar-readings-rule-patches--parser-layer-choices)
 3. [Baked-in Prose-Step Formalizations (`definition` readings)](#3-baked-in-prose-step-formalizations)
 4. [Unchecked Assertions & Constructive Choices](#4-unchecked-assertions--constructive-choices)
@@ -14,7 +14,7 @@ This document records every design decision, ambiguity resolution, active readin
 9. [SpecTec Translation & AST Simplifications](#9-spectec-translation--ast-simplifications)
 
 ## 1. Active Errata & Proposed Normative Changes
-SpecTec tracks **56** active specification defects, non-literal prose readings, and proposed normative changes (53 defects/non-literal readings and 3 proposed normative changes). Runtime `ErratumId` switching is absent: each item's chosen reading (`test262`, `proposed`, or `literal`) is baked directly into `spec/spectec/` and `lean/`.
+SpecTec tracks **57** active specification defects, non-literal prose readings, and proposed normative changes (54 defects/non-literal readings and 3 proposed normative changes). Runtime `ErratumId` switching is absent: each item's chosen reading (`test262`, `proposed`, or `literal`) is baked directly into `spec/spectec/` and `lean/`.
 
 **How baked-in resolution works**:
 - `test262` / `proposed`: the non-literal reading or proposed fix is baked into `spec/spectec/` (or `lean/`) so the formal specification and reference engine are well-defined.
@@ -80,6 +80,7 @@ SpecTec tracks **56** active specification defects, non-literal prose readings, 
 | `ModuleDiamondCircularityAsserts` | defect | `test262` | spec | `—` | `docs/spec-issues/66-module-diamond-circularity-asserts.md` |
 | `MemoryModelRMWCycleAndRbf` | defect | `proposed` | none | `—` | `docs/spec-issues/67-memory-model-rmw-cycle.md` |
 | `WeakRefAllCellsAndSuspendWaiter` | defect | `proposed` | spec | `—` | `docs/spec-issues/68-weakref-cells-and-unicode-sorts.md` |
+| `IfAbruptRejectPromiseInPromiseReturn` | defect | `literal` | spec | `none` | `docs/spec-issues/69-ifabruptrejectpromise-in-promise-return.md` |
 
 ### Detailed Errata & Proposal Decisions (with Alternatives & Risks)
 
@@ -305,7 +306,11 @@ SpecTec tracks **56** active specification defects, non-literal prose readings, 
 
 #### `WeakRefAllCellsAndSuspendWaiter` (baked in: `proposed` | defect | layer: spec)
 - **Literal stop / Report**: stop=`—`, report=`docs/spec-issues/68-weakref-cells-and-unicode-sorts.md`
-- **Rationale**: SpecTec bakes in four prose/signature fixes: Cell.Emptied (25-host-laws-changes.spectec) empties *all* matching FinalizationRegistry cells rather than step 1.b's single `_cell_` per registry; $SuspendAgentUntil matches NotifyWaiter's Waiter Record parameter rather than `_thisAgent_` (#3328); $CanonicalPropertyValue selects UCD PropertyValueAliases.txt field 3 instead of a nonexistent "Canonical property value" column; and 00-decls.spectec declares `super [#"Module Record"]` on `#"Synthetic Module Record"` and models Private Name's `[[Description]]` as a Record field (docs/spec-issues/68-weakref-cells-and-unicode-sorts.md).
+- **Rationale**: SpecTec bakes in four prose/signature fixes: Cell.Emptied (25-host-laws-changes.spectec) empties *all* matching FinalizationRegistry cells rather than step 1.b's single `_cell_` per registry; $SuspendAgentUntil matches NotifyWaiter's Waiter Record parameter rather than `_thisAgent_` (#3328); $CanonicalPropertyValue selects UCD PropertyValueAliases.txt field 3 instead of a nonexistent "Canonical property value" column; and 00-decls.spectec declares `super [#"Module Record"]` on `#"Synthetic Module Record"` where §16.2.1.5 omits it (docs/spec-issues/68-weakref-cells-and-unicode-sorts.md).
+
+#### `IfAbruptRejectPromiseInPromiseReturn` (baked in: `literal` | defect | layer: spec)
+- **Literal stop / Report**: stop=`none`, report=`docs/spec-issues/69-ifabruptrejectpromise-in-promise-return.md`
+- **Rationale**: Both Synthetic Module Record.Evaluate (§16.2.1.8.4.5 step 14) and AsyncFromSyncIteratorContinuation (§27.1.5.4 steps 3, 5, 8) declare non-Completion return type `a Promise`, yet invoke `IfAbruptRejectPromise`, whose §27.5.1.1.1 / §5.2.4.3 expansion contains `Perform ? Call(_capability_.[[Reject]], …)` (returning an abrupt Completion Record on throw). Dynamically `_promiseCapability_` is derived from intrinsic `%Promise%` so `[[Reject]]` never throws (`stop=none`), while static modular typechecking (`ecma-typecheck --errors-only`) flags all four sites; the proposed reading replaces `IfAbruptRejectPromise` with `! Call(_promiseCapability_.[[Reject]], …)` and `Return _promiseCapability_.[[Promise]]` (docs/spec-issues/69-ifabruptrejectpromise-in-promise-return.md).
 
 ## 2. Grammar Readings, Rule Patches & Parser-Layer Choices
 ### Active `<emu-rule-reading>` entries baked into `01..07-grammar-*.spectec`
@@ -953,19 +958,13 @@ Non-constructive mathematical choice expressions (`Expr.such` / `Expr.extreme`) 
 - **Decision**: The nested steps are an Abstract Closure with no parameters capturing the earlier variables they read (_funcName_), stored for _funcDecl_ by SetEvaluationSteps, a later such step for the same Parse Node replacing it. FunctionDeclaration Evaluation first asks EvaluationStepsOf(this Parse Node) and, when there are steps, calls them and returns their abrupt completion if they give one (as SortIndexedProperties' reading calls _sortCompare_); then its own step returns ~empty~. The steps return ~unused~ (spec.html 14029, 26893, 30635), which is not a completion value (UpdateEmpty, spec.html 4099, would keep it, and PerformEval, spec.html 30161, maps only ~empty~ to *undefined*), so the Evaluation they replace keeps its ~empty~.
 - **Scope**: Annex B.3.2's block-level function declarations in function, global and eval code.
 
-## 6. Model Choices (10 entries)
+## 6. Model Choices (9 entries)
 
 #### `promise-job-null-realm-code`
 - **Spec**: sec-hostenqueuepromisejob (spec.html 12310)
 - **Text / Context**: HostEnqueuePromiseJob's note says "When the _realm_ is *null*, no user ECMAScript code will be evaluated and no new ECMAScript objects (e.g. Error objects) will be created". NewPromiseReactionJob with an undefined handler still calls the derived promise's resolving functions, which are user code when a species constructor supplies them.
 - **Model Decision**: Literal, with no stop, because a note states no requirement: an editorial report, not an erratum (nothing in the model reads the note). `Engine.Host.prepareJobOn` pushes an execution context for the agent's realm even when `_realm_` is `*null*` so user species resolving functions have a running execution context. The proposed reading changes the note.
 - **Scope**: promise jobs of revoked-proxy or cross-realm handlers.
-
-#### `ordinaryset-receiver-has-property`
-- **Spec**: sec-ordinarysetwithowndescriptor 2.d.i (spec.html 13132)
-- **Text / Context**: The Assert "_receiver_ does not currently have a property _propertyKey_" rests on the receiver's [[GetOwnProperty]] answer one step before. A Proxy receiver's trap may answer *undefined* for a configurable property of its extensible target: read on the receiver's own storage the Assert is vacuous for every Proxy, read through the Proxy it fails.
-- **Model Decision**: Literal. The Assert has no checkable meaning (assert-provenance, permanent-sentences.txt), so a run passes it unchecked and does not stop under any reading: an editorial report, not an erratum. No reading looks through the Proxy.
-- **Scope**: [[Set]] with a Proxy receiver whose getOwnPropertyDescriptor trap hides a target property.
 
 #### `unicode-version`
 - **Spec**: sec-string.prototype.normalize 7 (spec.html 36229)
@@ -1119,7 +1118,7 @@ Spec-issue candidates are marked **[spec issue]**.
 ## Records
 
 - **Environment Record, PrivateEnvironment Record, Reference Record, Private Name, execution context, Realm Record, Script Record, WaiterList Record, ModuleRequest / LoadedModuleRequest / ImportAttribute Record** (their own clauses): the spec does not call these Records. It calls them a "specification type", "specification mechanism" or "specification device", or says one "consists of the following fields". They are Record kinds here because the spec makes them with "a new X" and reads their fields.
-- **Private Name** (sec-private-names): [[Description]] is called an "internal slot", where every other specification type says "field". HasSlot cannot be used because the subject is often a String or Symbol. **[spec issue]**
+- **Private Name** (sec-private-names): [[Description]] is called an "internal slot" (permitted by §6.1.7.2 on objects, Symbols, and Private Names), where other specification types say "field"; modeled as a Record field because `HasSlot` is restricted to Objects.
 - **Synthetic Module Record** (sec-synthetic-module-records): it is a subclass of Module Record only by implication ("In addition to the fields defined in Table Module Record Fields"). sec-abstract-module-records names only Cyclic Module Record and Source Text Module Record as subclasses. super="Module Record" is given. **[spec issue]** (editorial)
 - **LoadedModuleRequest Record** (sec-modulerequest-record): it has ModuleRequest Record's fields plus [[Module]], but the spec does not make it a subtype and writes "a ModuleRequest Record or a LoadedModuleRequest Record" where both are allowed. The two are kept separate.
 - **ResolvedBinding Record** (sec-abstract-module-records): it has no paragraph of its own. Its definition is the record-literal form in ResolveExport's row of the abstract-methods table.

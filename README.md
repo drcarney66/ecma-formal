@@ -15,8 +15,10 @@ Four Lean libraries under `lean/`, each depending only on those above it:
 | `Engine` | one concrete model of the specification, with its parser, host and command line |
 | `Debugger` | the spec-step debugger over the engine |
 
-Outside them, `lean/SpecPrint.lean` is `ecma-print`: it imports only `Ecma`, and prints the specification's data
-back as its SpecTec source (`scripts/bijection.py` compares it byte for byte with `spec/spectec/**/*.spectec`).
+Outside them, `lean/SpecPrint.lean` is `ecma-print` (imports only `Ecma`, printing the specification's data back as
+its SpecTec source; `scripts/bijection.py` compares it byte for byte with `spec/spectec/**/*.spectec`) and
+`lean/Typecheck` is `ecma-typecheck` (imports only `Ecma`, statically typechecking all specification algorithms, SDO
+rows, early-error rules, and tables).
 
 Every generated file is in a `Gen/` directory and is never edited by hand. `Ecma` holds definitions and stated
 laws only: no theorems, tactics, or `partial` or `unsafe` definitions (`scripts/quick_check.py` checks).
@@ -77,7 +79,7 @@ emscripten and the Lean runtime as wasm64 archives. Make each profile once, and 
 Then run commands in a profile (`D=~/.local/state/ecma-formal/devshell`):
 
     nix develop $D -c python3 scripts/generate.py   # all gitignored Gen/ modules and parser index
-    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print (.lake/build/bin)
+    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print, ecma-typecheck (.lake/build/bin)
     nix develop $D -c cargo test                    # the crates
     nix develop $D-wasm -c python3 scripts/build_site.py    # dist/: the site, with the debugger's Worker build
 

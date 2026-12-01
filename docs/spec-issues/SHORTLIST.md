@@ -9,7 +9,7 @@ The order in which to file or comment on the active specification issues in `doc
 3. **20** `CreateDynamicFunction` omits `AllPrivateIdentifiersValid` on `_body_` and `_params_`: `new Function("o", "return o.#f")` succeeds and trips `MakePrivateReference`'s `Assert:` when called.
 4. **60** Annex B.3.2 replacement steps end with `Return ~unused~` instead of `Return ~empty~`, leaking `~unused~` out of `eval("{ function f() {} }")`.
 5. **53** `String.prototype.repeat` (`"ab".repeat(2 ** 52)`), `concat`, `+`, and `JoinIndexedProperties` lack a `> 2^53 - 1` *RangeError* step against §6.1.4's `2^53 - 1` String maximum.
-6. **56 & 57** Post-ASI `/` lexical goal re-scanning (`let a\n/x/.test("x")`), dynamic-function starting lexical goals, and `for (let a\n a < 1; a++)` header ASI loophole.
+6. **56 & 57** Post-ASI `/` lexical goal re-scanning (`let a\n/x/.test("x")`), `[no LineTerminator here]` inside lookahead sets, and `for`-header / viable-prefix ASI formalization.
 7. **33** `CreateIntrinsics` step 2 passes `_async_` in `CreateBuiltinFunction`'s `_prefix_` parameter position (#3534, #4046).
 8. **04** `ExecuteModule` never disposes top-level `using`/`await using` in a module with top-level `await` (#4039).
 9. **24** `CompileToCharSet` step 2 calls `UnicodeMatchPropertyValue("General_Category", _s_)` before testing `_s_` (#3586/#3587).
@@ -22,7 +22,7 @@ The order in which to file or comment on the active specification issues in `doc
 16. **67, 23, 48, 50** §29 Memory Model: unequal overlapping RMW cycle non-termination in `ValueOfReadEvent`, unquantified `reads-bytes-from` in §29.7.5, `Races` vacuous `"not both"`, `~init~` equal-range `happens-before`, and block-less memory ranges.
 17. **35, 39, 46, 58, 64** Cover-grammar defects: `Contains |AwaitExpression|`, failed-cover rule ordering, covered-node parent (`IsInTailPosition`), virtual `;` inside covers, and supplemental `"covered by"`.
 18. **55, 40, 41, 44, 26, 49, 63** Grammar & Annex B defects: `RegExpUnicodeEscapeSequence` lookahead, Annex B RegExp ordering/group-count self-reference (#2445), first-line `-->`, lookahead past virtual `;`, Annex B modifier early errors, `IsCharacterClass` on `\c1`, and B.3.2/B.3.3 type & synthetic-block gaps.
-19. **02, 05, 09, 10, 12, 13, 14, 15, 29, 31, 32, 36, 38, 45, 65, 68** Remaining algorithm, assertion, and sort defects.
+19. **02, 05, 09, 10, 12, 13, 14, 15, 29, 31, 32, 36, 38, 45, 65, 68, 69** Remaining algorithm, assertion, completion-typing, and sort defects.
 
 ## Proposed normative changes (file separately)
 - **21** `<ZWNJ>` / `<ZWJ>` non-Unicode `IdentityEscape` after Unicode 15.1.

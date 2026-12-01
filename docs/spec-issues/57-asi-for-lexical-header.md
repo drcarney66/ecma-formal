@@ -27,15 +27,19 @@
 
 ## Problem
 
-1. **`for ( LexicalDeclaration … )` first semicolon.** In the third `ForStatement` production, `ForStatement` itself has
-   only *one* `;` terminal on its right-hand side — the first semicolon of `for (let a = 1; a < 2; a++)` is the trailing
-   `;` inside `LexicalDeclaration : LetOrConst BindingList ;` (or `UsingDeclaration` / `AwaitUsingDeclaration`), where
-   ASI is normally permitted! Read literally on productions, `for (let a\n a < 1; a++) {}` inserts `;` at the end of
-   `LexicalDeclaration`.
-2. **Declarative (§5.1.5) vs left-to-right (§12.10.1) ASI.** §5.1.5 describes ASI declaratively (*"if only semicolons
-   were added to the sequence in certain places"*), under which `a = b\n+c` has two parses (`a = b + c;` vs `a = b; +c;`)
-   and `let a;\na\n[\n] = [];` parses by inserting `;` after `a`, whereas all engines commit left-to-right to the
-   longest viable prefix.
+1. **`for ( LexicalDeclaration … )` first semicolon.** §12.10.1's overriding condition forbids inserting *"one of the two
+   semicolons in the header of a `for` statement"*, whereas §14.7.4 never defines *"header of a `for` statement"* and in
+   the third `ForStatement` production `ForStatement` itself has only *one* `;` terminal on its right-hand side — the first
+   semicolon of `for (let a = 1; a < 2; a++)` is the trailing `;` inside child `LexicalDeclaration : LetOrConst BindingList ;`
+   (or `UsingDeclaration` / `AwaitUsingDeclaration`), where ASI is otherwise permitted. Formalizing §12.10.1 at the
+   production level must therefore scope that restriction across `ForStatement`'s `LexicalDeclaration` child rather than
+   `ForStatement`'s own `;` terminals alone.
+2. **Declarative (§5.1.5) vs left-to-right (§12.10.1) ASI.** §5.1.5 introduces ASI declaratively (*"if only semicolons
+   were added to the sequence in certain places"*), while §12.10.1 states offending-token insertion operationally (*"as the
+   source text is parsed from left to right, a token … is encountered that is not allowed by any production of the grammar"*)
+   without defining viable-prefix commitment for a non-LR(1) grammar. Without maximal left-to-right viable-prefix
+   commitment, declarative semicolon insertion admits extra parses on `a = b\n+c` (`a = b + c;` vs `a = b; +c;`) and
+   `let a;\na\n[\n] = [];` (`a; [] = [];`), whereas all engines commit left-to-right to the longest viable prefix.
 3. **`[no LineTerminator here]` inside lookahead sets.** `ExpressionStatement` and `ExportDeclaration` write
    `` `async` [no LineTerminator here] `function` `` inside `[lookahead ∉ { … }]`, whereas §5.1.6.7 defines lookahead
    elements solely as token sequences and §5.1.6.6 defines `[no LineTerminator here]` only on production right-hand sides.
@@ -51,7 +55,7 @@ for (var s of bad) {
 
 | | `for (let a` LF `a < 1; a++) {}` | `let a; a` LF `[` LF `] = [];` |
 |---|---|---|
-| literal §14.7.4 / declarative §5.1.5 | valid | valid (`a; [] = [];`) |
+| unscoped production `;` / ASI without prefix commitment | valid | valid (`a; [] = [];`) |
 | V8, SpiderMonkey, JavaScriptCore | `SyntaxError` | `SyntaxError` |
 | formal model (test262 reading) | `SyntaxError` | `SyntaxError` |
 

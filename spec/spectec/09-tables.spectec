@@ -3087,7 +3087,7 @@ table t"table-numeric-type-ops" @sec-numeric-types#0 {
     ]
     row [
       cell { op @sec-numeric-types-bigint-multiply }
-      cell { ty (BigInt) }
+      cell { ty (completion<BigInt> | #"throw completion") }
     ]
     row [
       cell { op @sec-numeric-types-number-divide }
@@ -3117,7 +3117,7 @@ table t"table-numeric-type-ops" @sec-numeric-types#0 {
     ]
     row [
       cell { op @sec-numeric-types-bigint-add }
-      cell { ty (BigInt) }
+      cell { ty (completion<BigInt> | #"throw completion") }
     ]
     row [
       cell { op @sec-numeric-types-number-subtract }
@@ -3127,7 +3127,7 @@ table t"table-numeric-type-ops" @sec-numeric-types#0 {
     ]
     row [
       cell { op @sec-numeric-types-bigint-subtract }
-      cell { ty (BigInt) }
+      cell { ty (completion<BigInt> | #"throw completion") }
     ]
     row [
       cell { op @sec-numeric-types-number-leftShift }
@@ -3137,7 +3137,7 @@ table t"table-numeric-type-ops" @sec-numeric-types#0 {
     ]
     row [
       cell { op @sec-numeric-types-bigint-leftShift }
-      cell { ty (BigInt) }
+      cell { ty (completion<BigInt> | #"throw completion") }
     ]
     row [
       cell { op @sec-numeric-types-number-signedRightShift }
@@ -3147,7 +3147,7 @@ table t"table-numeric-type-ops" @sec-numeric-types#0 {
     ]
     row [
       cell { op @sec-numeric-types-bigint-signedRightShift }
-      cell { ty (BigInt) }
+      cell { ty (completion<BigInt> | #"throw completion") }
     ]
     row [
       cell { op @sec-numeric-types-number-unsignedRightShift }

@@ -32,7 +32,7 @@ omitted.
   `tc39/ecma262`, recorded in [upstream.tsv](upstream.tsv)
   (`scripts/spec_issues_upstream.py`).
 
-## Defects of the text (50)
+## Defects of the text (51)
 
 | # | Clause and step | Kind | What goes wrong | SpecTec reading | Upstream |
 |---|---|---|---|---|---|
@@ -77,7 +77,7 @@ omitted.
 | [57](57-asi-for-lexical-header.md) | §12.10.1 ASI; §14.7.4 `ForStatement`; §5.1.6.7 | missing restriction | `for (let a\n a < 1; a++)` first `;` is inside `LexicalDeclaration`; declarative vs left-to-right ASI | `test262` | none found |
 | [58](58-cover-reparse-virtual-semicolons.md) | §5.1.5 "must cover", step 2; §12.10 ASI | missing case | cover reparsing omits virtual `;` inserted inside nested function/class bodies | `test262` | none found |
 | [59](59-regexp-exec-end-of-string.md) | §22.2.7.2 RegExpBuiltinExec, step 13.b | undefined index | at `_lastIndex_ = _length_`, step 13.b asks for out-of-bounds `element _lastIndex_ of _string_` | `test262` | none found |
-| [60](60-annexb-function-eval-empty.md) | §10.2.11, §16.1.7, §19.2.1.3 Annex B.3.2 vs §15.2.6 | contradiction | B.3.2 replacement steps end with `Return ~unused~` instead of `Return ~empty~` (`eval("{ function f() {} }")`) | `test262` | none found |
+| [60](60-annexb-function-eval-empty.md) | §10.2.11, §16.1.7, §19.2.1.4 Annex B.3.2 vs §15.2.6 | contradiction | B.3.2 replacement steps end with `Return ~unused~` instead of `Return ~empty~` (`eval("{ function f() {} }")`) | `test262` | none found |
 | [61](61-annexb-quantifiable-assertion.md) | §B.1.2.5 CompileSubpattern | missing SDO / arity | prose substitution calls undefined 2-arg `CompileAtom` instead of 1-arg `CompileAssertion` on `/(?=a)*/` | `test262` | none found |
 | [62](62-annexb-capturing-parens-assert.md) | §22.2.1.2 CountLeftCapturingParensWithin, step 1; §B.1.2.2 | failing Assert | step 1 asserts `#sec-patterns`, failing on every quantified §B.1.2 `ExtendedAtom` | `test262` | none found |
 | [63](63-annexb-replacing-and-b33.md) | §B.3.2.1–3, §B.3.3, §B.1.1 | type errors / ambiguity | `Early Errors for _func_` on Function Object, `Contains` on Parse Node, undefined B.3.3 synthetic block | `test262` | none found |
@@ -86,6 +86,7 @@ omitted.
 | [66](66-module-diamond-circularity-asserts.md) | §16.2.1.7.2.1 GetExportedNames, 3.a; §16.2.1.7.2.2 ResolveExport, 3.a.i | failing Assert | shared mutable visited List triggers circularity `Assert:`s on acyclic diamond `export *` DAGs | `test262` | none found |
 | [67](67-memory-model-rmw-cycle.md) | §29.5.4–5, §29.6.5, §29.7.5, §29.5.3 | non-termination / gap | unequal overlapping RMWs cycle infinitely in `ValueOfReadEvent`; unquantified `reads-bytes-from` | `proposed` | none found |
 | [68](68-weakref-cells-and-unicode-sorts.md) | §9.9.3 Execution, 1.b; §25.4.3.11, 7; §22.2.2.9.8, 3; §16.2.1.5 | prose / sort defects | single-cell `FinalizationRegistry` loop, `NotifyWaiter` arg (#3328), nonexistent UCD column, `Synthetic Module Record` | `proposed` | issue #3328 open |
+| [69](69-ifabruptrejectpromise-in-promise-return.md) | §16.2.1.8.4.5 `Evaluate`, 14; §27.1.5.4 `AsyncFromSyncIteratorContinuation`, 3, 5, 8 | completion-type contradiction | `IfAbruptRejectPromise` expands `? Call(…)` inside operations returning `: a Promise` | `literal` | none found |
 
 ## Proposed normative changes (3)
 

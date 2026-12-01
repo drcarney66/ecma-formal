@@ -63,7 +63,8 @@ BigInt::leftShift return "a BigInt" and would return a completion record (their 
 Numeric Type Operations table); ApplyStringOrNumericBinaryOperator (§13.15.3) calls them in its last step, "Return
 _operation_(_leftNumber_, _rightNumber_)", which would take `?`; BigInt::signedRightShift calls
 BigInt::leftShift(_x_, -_y_), which shifts left when _y_ is negative (`2n >> -(2n ** 40n)`) and therefore also takes `?`,
-as do the four `UpdateExpression` (`++`/`--`) evaluation rules calling BigInt::add and BigInt::subtract; and the
+as do the four `UpdateExpression` (`++`/`--`) evaluation rules calling BigInt::add and BigInt::subtract (while
+`Atomics.add` and `Atomics.sub` take `!` on bounded 64-bit values); and the
 note of BigInt::multiply would end "unless it exceeds the implementation's maximum BigInt size". Under `BigIntMaximumSize`,
 `BigInt.asUintN`, `BigInt::add`, and `BigInt::subtract` are covered alongside `exponentiate`, `leftShift`, and
 `multiply`.

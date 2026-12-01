@@ -308,7 +308,7 @@ def @sec-numeric-types-bigint-exponentiate "BigInt::exponentiate" (kind numeric_
   return @ph-raised-to-the-power(?base, ?exponent)
 }
 
-def @sec-numeric-types-bigint-multiply "BigInt::multiply" (kind numeric_method params [x : BigInt, y : BigInt] -> BigInt) vars [x, y] {
+def @sec-numeric-types-bigint-multiply "BigInt::multiply" (kind numeric_method params [x : BigInt, y : BigInt] -> completion<BigInt> | #"throw completion") vars [x, y] {
   if $BigIntTooLarge("multiply", x, y) is val {true} -> throw @ph-new-error([[RangeError]])
   return x * y
 }
@@ -327,17 +327,17 @@ def @sec-numeric-types-bigint-remainder "BigInt::remainder" (kind numeric_method
   return numerator - (denominator * truncatedQuotient)
 }
 
-def @sec-numeric-types-bigint-add "BigInt::add" (kind numeric_method params [x : BigInt, y : BigInt] -> BigInt) vars [x, y] {
+def @sec-numeric-types-bigint-add "BigInt::add" (kind numeric_method params [x : BigInt, y : BigInt] -> completion<BigInt> | #"throw completion") vars [x, y] {
   if $BigIntTooLarge("add", x, y) is val {true} -> throw @ph-new-error([[RangeError]])
   return x + y
 }
 
-def @sec-numeric-types-bigint-subtract "BigInt::subtract" (kind numeric_method params [x : BigInt, y : BigInt] -> BigInt) vars [x, y] {
+def @sec-numeric-types-bigint-subtract "BigInt::subtract" (kind numeric_method params [x : BigInt, y : BigInt] -> completion<BigInt> | #"throw completion") vars [x, y] {
   if $BigIntTooLarge("subtract", x, y) is val {true} -> throw @ph-new-error([[RangeError]])
   return x - y
 }
 
-def @sec-numeric-types-bigint-leftShift "BigInt::leftShift" (kind numeric_method params [x : BigInt, y : BigInt] -> BigInt) vars [x, y, bound] {
+def @sec-numeric-types-bigint-leftShift "BigInt::leftShift" (kind numeric_method params [x : BigInt, y : BigInt] -> completion<BigInt> | #"throw completion") vars [x, y, bound] {
   if y < num_z(0) {
     if x is val {num_z(0)} -> return num_z(0)
     let bound = 4 * ($DecimalExponent($abs($ℝ(x))) + 1)
@@ -352,8 +352,8 @@ def @sec-numeric-types-bigint-leftShift "BigInt::leftShift" (kind numeric_method
   return x * num_z(2) ^ y
 }
 
-def @sec-numeric-types-bigint-signedRightShift "BigInt::signedRightShift" (kind numeric_method params [x : BigInt, y : BigInt] -> BigInt) vars [x, y] {
-  return @sec-numeric-types-bigint-leftShift(x, neg y)
+def @sec-numeric-types-bigint-signedRightShift "BigInt::signedRightShift" (kind numeric_method params [x : BigInt, y : BigInt] -> completion<BigInt> | #"throw completion") vars [x, y] {
+  return ? @sec-numeric-types-bigint-leftShift(x, neg y)
 }
 
 def @sec-numeric-types-bigint-unsignedRightShift "BigInt::unsignedRightShift" (kind numeric_method params [x : BigInt, y : BigInt] -> #"throw completion") vars [x, y] {
