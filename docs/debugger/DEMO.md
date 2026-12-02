@@ -169,7 +169,7 @@ WebAssembly build in node, and puts it on the site, where each write-up's page l
   cannot block, so DoWait throws at step 12), 14 (toString returns at step
   2), 33 (CreateIntrinsics runs in the realm's setup, before the entry), and 26, 29, 32, 35,
   39-41 and 44, whose reports name grammar or early-error rules.
-- Where the model's run ends at an erratum's or an Assert's stop at a step (02, 08, 10, 11, 34), the
+- Where the model's run ends at an erratum's or an Assert's stop at a step (02, 10, 11), the
   `stop` filter is on too: **continue** pauses at that stop, then ends.
 - 46 is listed, not run: its run does not end within RESULTS.md's 120 s natively, and the Worker
   build is slower. Picking it shows its source and the reason.

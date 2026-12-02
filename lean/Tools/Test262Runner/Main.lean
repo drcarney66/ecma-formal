@@ -224,7 +224,7 @@ def testPath (arg : String) (test262 : System.FilePath) : String := Id.run do
       return rest
   return arg
 
-/-- The test262 commit (Bazel's checkout's REVISION, else the checkout's HEAD). -/
+/-- The test262 commit (`REVISION` file if present, else the checkout's HEAD). -/
 def test262Revision (test262 : System.FilePath) : IO String := do
   if let .ok rev ← (IO.FS.readFile (test262 / "REVISION") |>.toBaseIO) then
     if !rev.startsWith "unavailable" then

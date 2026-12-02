@@ -223,8 +223,8 @@ class Sessions:
 def lookup(roots: list[Path], url_path: str) -> Path | None:
     """The file that `url_path` names in the first root that has it, or None.
 
-    The path is checked before symlinks are followed: a Bazel runfiles tree
-    is links out of it."""
+    The path is checked before symlinks are followed so symlinked trees work
+    cleanly."""
     parts = [p for p in unquote(url_path).split("/") if p]
     if not parts or any(p in (".", "..") or "\\" in p or "\0" in p for p in parts):
         return None

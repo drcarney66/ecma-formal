@@ -1,5 +1,5 @@
 // wasm_run.mjs MODULE.js ARGS...: runs the Emscripten program MODULE.js (built
-// for node with NODERAWFS, build_defs/lean_wasm.bzl) in a Worker whose stack is
+// for node with NODERAWFS) in a Worker whose stack is
 // STACK_MB, with ARGS as its arguments, and exits with its status. Its output
 // goes straight to file descriptors 1 and 2 (NODERAWFS). A trap (a stack
 // overflow) ends the instance: its message goes to stderr and the status is 134.

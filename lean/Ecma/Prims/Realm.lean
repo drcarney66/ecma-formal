@@ -9,7 +9,7 @@ public import Ecma.Notation.Realm
 # Realm primitives: the realm table as Records
 
 The primitives IntrinsicObjects, ClauseProperties, RealmIntrinsic, SetFieldNamed, IsIntrinsicName and
-WellKnownSymbol over the program's realm table (`RealmTable`), as `spec/formal/realm.emu` declares them: each
+WellKnownSymbol over the program's realm table (`RealmTable`), as `spec/spectec/10-realm.spectec` declares them: each
 object and each property a new Record; a well-known symbol `i` is `M.symNew i` with its description.
 -/
 

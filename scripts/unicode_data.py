@@ -59,7 +59,7 @@ from pathlib import Path
 from unicode_properties import VERSION, Data, default_ucd
 from unicode_properties import code_points as ucd_range
 
-# Not resolved: in a Bazel test, the runfiles (whose files link the sources).
+# Keep the script's own path unresolved so symlinked trees stay rooted here.
 ROOT = Path(os.path.abspath(__file__)).parent.parent
 OUT = ROOT / "lean" / "Unicode" / "Gen" / "CaseData.lean"
 NORMALIZATION_OUT = ROOT / "lean" / "Unicode" / "Gen" / "NormalizationData.lean"

@@ -57,7 +57,7 @@ class Alt:
 
 @dataclass
 class Anchor:
-    tag: str  # emu-reading, emu-rule-reading, emu-orphan-row
+    tag: str  # reading, rule-reading, orphan-row
     attrs: dict[str, str]
     alts: list[Alt] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -118,7 +118,7 @@ def read_errata() -> list[Erratum]:
 
 
 def other_readings(e: Erratum) -> list[str]:
-    """The readings the overlay gives an erratum besides the literal text, in the order test262, proposed."""
+    """The readings recorded for an erratum besides the literal text, in the order test262, proposed."""
     got = {r for an in e.anchors for alt in an.alts for r in alt.readings}
     text = " ".join(e.notes + [n for an in e.anchors for n in an.notes])
     for r in ("test262", "proposed"):
@@ -277,16 +277,16 @@ def quotes_of(e: Erratum, sp: Text, anchors: dict, findings: list[str]) -> list[
         a = an.attrs
         cid = a["clause"]
         own = sp.own(cid)
-        if an.tag == "emu-reading" and "step" in a:
+        if an.tag == "reading" and "step" in a:
             steps = [(p, t) for alg in re.findall(r"<emu-alg\b[^>]*>(.*?)</emu-alg>", own, re.DOTALL) for p, t in alg_steps(alg)]
             hit = [(p, t) for p, t in steps if p == a["step"] and sha(t) == a["hash"]]
             if not hit:
                 hit = [(p, t) for p, t in steps if sha(t) == a["hash"]]
                 if not hit:
                     raise SystemExit(f"{e.name}: no step of {cid} has the hash {a['hash'][:12]}… (step {a['step']})")
-                findings.append(f"{e.name}: the overlay names step {a['step']} of {cid}; the step with its hash is {hit[0][0]}")
+                findings.append(f"{e.name}: site/errata.json names step {a['step']} of {cid}; the step with its hash is {hit[0][0]}")
             out.append(Quote(cid, f"step {hit[0][0]}", hit[0][1], checked="hash", alts=an.alts, notes=an.notes))
-        elif an.tag == "emu-reading" and "rule" in a:
+        elif an.tag == "reading" and "rule" in a:
             m = re.search(r"<emu-grammar>" + re.escape(a["grammar"]) + r"</emu-grammar>\s*<ul>(.*?)</ul>", own, re.DOTALL)
             if not m:
                 raise SystemExit(f"{e.name}: {cid} has no early-error rules for {a['grammar']}")
@@ -296,19 +296,19 @@ def quotes_of(e: Erratum, sp: Text, anchors: dict, findings: list[str]) -> list[
                 raise SystemExit(f"{e.name}: rule {k} of {a['grammar']} in {cid} does not have the hash {a['hash'][:12]}…")
             out.append(Quote(cid, f"the early-error rule of <code>{esc(a['grammar'])}</code>", lis[k].strip(),
                              checked="hash", alts=an.alts, notes=an.notes))
-        elif an.tag == "emu-reading":  # a row the text lacks
+        elif an.tag == "reading":  # a row the text lacks
             if f"<emu-grammar>{a['grammar']}</emu-grammar>" in own:
                 raise SystemExit(f"{e.name}: {cid} has a row for {a['grammar']}, which the reading adds")
             out.append(Quote(cid, f"no row for <code>{esc(a['grammar'])}</code>", "", block="none",
                              checked="absent", alts=an.alts, notes=an.notes))
-        elif an.tag == "emu-rule-reading":
+        elif an.tag == "rule-reading":
             defs = [d for b in re.findall(r'<emu-grammar type="definition">(.*?)</emu-grammar>', own, re.DOTALL)
                     if (d := grammar_def(b, a["rule"]))]
             if len(defs) != 1 or sha(defs[0]) != a["hash"]:
                 raise SystemExit(f"{e.name}: the definition of {a['rule']} in {cid} does not have the hash {a['hash'][:12]}…")
             out.append(Quote(cid, f"the definition of <span class=\"nt\">{esc(a['rule'])}</span>", defs[0],
                              block="grammar", checked="hash", alts=an.alts, notes=an.notes))
-        elif an.tag == "emu-orphan-row":
+        elif an.tag == "orphan-row":
             m = re.search(r"<li>((?:(?!</li>).)*<emu-grammar>" + re.escape(a["grammar"]) + r"</emu-grammar>.*?)</li>", own, re.DOTALL)
             if not m:
                 raise SystemExit(f"{e.name}: {cid} has no row for {a['grammar']}")
@@ -551,7 +551,7 @@ def outcome_html(sp: Text, end: str) -> str:
 
 
 def stops_html(sp: Text, e: Erratum) -> str:
-    """What the text gives read as written, as the overlay records it (`stops`), or "" where it records none."""
+    """What the text gives read as written, as `spec/DECISIONS.md` records it (`stops`), or "" where it records none."""
     if e.stops is None:
         return ""
     if not e.stops:

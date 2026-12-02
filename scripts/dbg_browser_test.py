@@ -90,7 +90,7 @@ def browser_command(browser: str, exe: str, profile: str, url: str) -> list[str]
 def short_tmp(prefix: str) -> str:
     """A new directory under /tmp if it is writable, else under $TMPDIR.
 
-    Bazel's $TMPDIR is too long for the AF_UNIX socket path (104 bytes) of
+    Long $TMPDIR paths can exceed the 104-byte AF_UNIX socket path limit of
     Chrome's ProcessSingleton."""
     try:
         return tempfile.mkdtemp(prefix=prefix, dir="/tmp")
