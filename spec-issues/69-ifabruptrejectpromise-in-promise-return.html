@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>69. Synthetic Module Record.Evaluate and AsyncFromSyncIteratorContinuation expand IfAbruptRejectPromise&#x27;s ? inside : a Promise operations · ECMA-262 in Lean</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ctext x=%276%27 y=%2725%27 font-family=%27Georgia,serif%27 font-size=%2726%27 fill=%27%231c5d99%27%3E%C2%A7%3C/text%3E%3C/svg%3E">
+<script src="../coi-serviceworker.js?v=acc6d4a"></script>
+<link rel="stylesheet" href="../style.css?v=acc6d4a">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<script src="../site.js?v=acc6d4a" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="bar">
+<div class="bar-in">
+<a class="brand" href="../index.html">ECMA-262 in Lean</a>
+<nav class="site" aria-label="Pages"><details class="nav-menu here"><summary>Read</summary><ul><li><a href="../how-it-works.html">How it works</a></li><li><a href="../proposal.html">Applying a proposal</a></li><li><a href="../errata.html" aria-current="page">Spec issues &amp; errata</a></li><li><a href="../what-is-proved.html">What is proved</a></li><li><a href="../test262.html">test262 results</a></li><li><a href="../slides.html">TC39 #117 slides</a></li></ul></details><details class="nav-menu"><summary>The Specification</summary><ul><li><a href="../model.html">The model</a></li><li><a href="../host.html">The host</a></li><li><a href="../memory-model.html">Memory model</a></li><li><a href="../parser-laws.html">Parser laws</a></li><li><a href="../implements.html">Implements</a></li></ul></details><details class="nav-menu"><summary>Try it</summary><ul><li><a href="../examples.html">Examples</a></li><li><a href="../debugger/">Debugger</a></li></ul></details></nav>
+<button class="theme theme-sm" type="button" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
+</div>
+</header>
+<div class="page has-toc">
+<nav class="toc" aria-label="On this page"><details open id="toc-details"><summary>On this page</summary><ol><li class="t1"><a href="#text">Text</a></li><li class="t1"><a href="#problem">Problem</a></li><li class="t1"><a href="#examples">Examples</a></li><li class="t1"><a href="#proposed-wording">Proposed wording</a></li><li class="t1"><a href="#test262">test262</a></li></ol></details></nav>
+<main id="main">
+<header class="title">
+<p class="eyebrow"><a href="../errata.html">Spec issues &amp; errata</a> · defect of the text · <code>docs/spec-issues/69-ifabruptrejectpromise-in-promise-return.md</code></p>
+<h1>69. <code>Synthetic Module Record.Evaluate</code> and <code>AsyncFromSyncIteratorContinuation</code> expand <code>IfAbruptRejectPromise</code>'s <code>?</code> inside <code>: a Promise</code> operations</h1>
+
+</header>
+<dl class="split efacts"><dt>Location</dt><dd>§16.2.1.8.4.5 Evaluate ( ) of a Synthetic Module Record (<a class="clause" href="https://tc39.es/ecma262/#sec-smr-Evaluate"><code>#sec-smr-Evaluate</code></a>), step 14; §27.1.5.4 AsyncFromSyncIteratorContinuation (<a class="clause" href="https://tc39.es/ecma262/#sec-asyncfromsynciteratorcontinuation"><code>#sec-asyncfromsynciteratorcontinuation</code></a>), steps 3, 5, and 8; against §27.5.1.1.1 IfAbruptRejectPromise (<a class="clause" href="https://tc39.es/ecma262/#sec-ifabruptrejectpromise"><code>#sec-ifabruptrejectpromise</code></a>), step 2.a, §5.2.4.3 Shorthands for Unwrapping Completion Records (<a class="clause" href="https://tc39.es/ecma262/#sec-shorthands-for-unwrapping-completion-records"><code>#sec-shorthands-for-unwrapping-completion-records</code></a>), and §16.2.1.6.1.3 Evaluate ( ) of a Cyclic Module Record (<a class="clause" href="https://tc39.es/ecma262/#sec-moduleevaluation"><code>#sec-moduleevaluation</code></a>), step 9.d.</dd><dt>Kind</dt><dd>completion-type contradiction (<code>?</code> inside an operation whose declared return type is <code>a Promise</code>, not a Completion Record).</dd><dt>Model erratum</dt><dd><code>IfAbruptRejectPromiseInPromiseReturn</code>, baked-in SpecTec reading literal (<code>spec/spectec/clauses/S16.spectec</code> and <code>S27.spectec</code>); its readings: literal, proposed.</dd><dt>Upstream</dt><dd>Checked 2026-12-01: none found (searched for "IfAbruptRejectPromise" with "sec-smr-Evaluate" and "AsyncFromSyncIteratorContinuation").</dd><dt>On this site</dt><dd><a href="../errata.html#IfAbruptRejectPromiseInPromiseReturn"><code>IfAbruptRejectPromiseInPromiseReturn</code></a> on Spec issues &amp; errata (defect of the text; SpecTec bakes in the literal text)</dd></dl><h2 id="text">Text</h2>
+<p><code>Evaluate ( )</code> of a Synthetic Module Record (<code>: a Promise</code>):</p>
+<blockquote class="sentence q-text"><p class="q-step" style="--d:0"><span class="q-num">13.</span> Let <var>promiseCapability</var> be ! NewPromiseCapability(%Promise%).</p><p class="q-step" style="--d:0"><span class="q-num">14.</span> IfAbruptRejectPromise(<var>result</var>, <var>promiseCapability</var>).</p><p class="q-step" style="--d:0"><span class="q-num">15.</span> Perform ! Call(<var>promiseCapability</var>.[[Resolve]], <span class="val">undefined</span>, « <span class="val">undefined</span> »).</p><p class="q-step" style="--d:0"><span class="q-num">16.</span> Return <var>promiseCapability</var>.[[Promise]].</p></blockquote>
+<p><code>AsyncFromSyncIteratorContinuation</code> (<code>: a Promise</code>):</p>
+<blockquote class="sentence q-text"><p class="q-step" style="--d:0"><span class="q-num">1.</span> NOTE: Because <var>promiseCapability</var> is derived from the intrinsic %Promise%, the calls to <var>promiseCapability</var>.[[Reject]] entailed by the use IfAbruptRejectPromise below are guaranteed not to throw.</p><p class="q-step" style="--d:0"><span class="q-num">2.</span> Let <var>done</var> be Completion(IteratorComplete(<var>result</var>)).</p><p class="q-step" style="--d:0"><span class="q-num">3.</span> IfAbruptRejectPromise(<var>done</var>, <var>promiseCapability</var>).</p><p class="q-step" style="--d:0"><span class="q-num">4.</span> Let <var>value</var> be Completion(IteratorValue(<var>result</var>)).</p><p class="q-step" style="--d:0"><span class="q-num">5.</span> IfAbruptRejectPromise(<var>value</var>, <var>promiseCapability</var>).</p><p class="q-gap">…</p><p class="q-step" style="--d:0"><span class="q-num">8.</span> IfAbruptRejectPromise(<var>valueWrapper</var>, <var>promiseCapability</var>).</p></blockquote>
+<p><code>IfAbruptRejectPromise</code>:</p>
+<blockquote class="sentence q-text"><p class="q-step" style="--d:0"><span class="q-num">1.</span> Assert: <var>value</var> is a Completion Record.</p><p class="q-step" style="--d:0"><span class="q-num">2.</span> If <var>value</var> is an abrupt completion, then</p><p class="q-step" style="--d:1"><span class="q-num">a.</span> Perform ? Call(<var>capability</var>.[[Reject]], <span class="val">undefined</span>, « <var>value</var>.[[Value]] »).</p><p class="q-step" style="--d:1"><span class="q-num">b.</span> Return <var>capability</var>.[[Promise]].</p><p class="q-step" style="--d:0"><span class="q-num">3.</span> Set <var>value</var> to ! <var>value</var>.</p></blockquote>
+<p>§5.2.4.3:</p>
+<blockquote class="sentence q-text"><p>Prefix “?” and “!” are used as shorthands which unwrap Completion Records. “?” is used to propagate an abrupt completion to the caller, or otherwise to unwrap a normal completion.</p></blockquote>
+<h2 id="problem">Problem</h2>
+<p>Both <code>Evaluate ( )</code> of a Synthetic Module Record (and its row in §16.2.1.5 <a class="clause" href="https://tc39.es/ecma262/#table-abstract-methods-of-module-records"><code>#table-abstract-methods-of-module-records</code></a>)
+and <code>AsyncFromSyncIteratorContinuation</code> declare return type <code>a Promise</code> — a bare Object sort, not a Completion Record.
+Yet both invoke <code>IfAbruptRejectPromise(_x_, _promiseCapability_)</code>, whose definition in §27.5.1.1.1 expands step 2.a to
+<code>Perform ? Call(_capability_.[[Reject]], *undefined*, « _value_.[[Value]] »)</code>, which by §5.2.4.3 expands to:</p>
+<blockquote class="sentence q-other"><p class="q-step" style="--d:0"><span class="q-num">1.</span> Let <var>tmp1</var> be Call(<var>promiseCapability</var>.[[Reject]], <span class="val">undefined</span>, « <var>value</var>.[[Value]] »).</p><p class="q-step" style="--d:0"><span class="q-num">2.</span> Assert: <var>tmp1</var> is a Completion Record.</p><p class="q-step" style="--d:0"><span class="q-num">3.</span> If <var>tmp1</var> is an abrupt completion, return <var>tmp1</var>.</p></blockquote>
+<p>Step 3 of that expansion returns <code>_tmp1_</code> — an abrupt Completion Record — directly from an operation whose header
+declares <code>: a Promise</code> and whose callers (<code>InnerModuleEvaluation</code> / top-level <code>Evaluate</code> and
+<code>%AsyncFromSyncIteratorPrototype%.next</code>/<code>return</code>/<code>throw</code>) do not unwrap a Completion Record when expecting <code>a Promise</code>:</p>
+<ol>
+<li><strong>In <code>Synthetic Module Record.Evaluate</code> (§16.2.1.8.4.5 step 14),</strong> <code>_promiseCapability_</code> was just created via
+   <code>! NewPromiseCapability(%Promise%)</code> on the immediately preceding step 13, and step 15 right below already writes
+   <code>Perform ! Call(_promiseCapability_.[[Resolve]], *undefined*, « *undefined* »)</code>. Using <code>IfAbruptRejectPromise</code> in
+   step 14 (without even an explanatory <code>NOTE</code>) is inconsistent with both step 15 and the parallel step 9.d of <code>Cyclic
+   Module Record.Evaluate</code> (§16.2.1.6.1.3), which rejects an intrinsic <code>%Promise%</code> capability directly with
+   <code>Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _result_.[[Value]] »)</code>.</li>
+<li><strong>In <code>AsyncFromSyncIteratorContinuation</code> (§27.1.5.4 steps 3, 5, and 8),</strong> step 1's <code>NOTE</code> acknowledges that
+   <code>_promiseCapability_</code> is derived from <code>%Promise%</code> so <code>Call(_promiseCapability_.[[Reject]], …)</code> dynamically never
+   throws (aside from step 1's typo <em>"by the use IfAbruptRejectPromise"</em>), but leaves <code>IfAbruptRejectPromise</code>'s <code>?</code>
+   expansion in place inside a non-Completion algorithm.</li>
+</ol>
+<p>Static modular typechecking (<code>ecma-typecheck --errors-only</code>) flags all four sites as <code>abrupt-in-pure-fn</code>. Because
+<code>%Promise%</code>'s built-in reject function never throws at run time, the abrupt branch of <code>? Call(…)</code> is dynamically
+unreachable and no JavaScript program stops there.</p>
+<h2 id="examples">Examples</h2>
+<pre class="js"><code>async function collect() {
+  const iter = {
+    [Symbol.iterator]() {
+      return { next() { throw new Error(&quot;boom&quot;); } };
+    }
+  };
+  try {
+    for await (const _ of iter) {}
+  } catch (e) {
+    print(&quot;caught: &quot; + e.message);
+  }
+}
+collect();
+</code></pre>
+<div class="tablebox"><table class="wt">
+<thead>
+<tr>
+<th></th>
+<th><code>for await</code> over throwing sync iterator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>static modular typecheck (<code>ecma-typecheck</code>)</td>
+<td><code>abrupt-in-pure-fn</code> on <a class="clause" href="https://tc39.es/ecma262/#sec-smr-Evaluate"><code>#sec-smr-Evaluate</code></a> step 14 and <a class="clause" href="https://tc39.es/ecma262/#sec-asyncfromsynciteratorcontinuation"><code>#sec-asyncfromsynciteratorcontinuation</code></a> steps 3, 5, 8</td>
+</tr>
+<tr>
+<td>V8, SpiderMonkey, JavaScriptCore</td>
+<td><code>caught: boom</code></td>
+</tr>
+<tr>
+<td>formal model (literal and proposed readings)</td>
+<td><code>caught: boom</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="proposed-wording">Proposed wording</h2>
+<p>In <code>Synthetic Module Record.Evaluate</code> step 14 and <code>AsyncFromSyncIteratorContinuation</code> steps 3, 5, and 8 (where
+<code>_promiseCapability_</code> is guaranteed to be an intrinsic <code>%Promise%</code> capability), replace <code>IfAbruptRejectPromise</code> with an
+explicit <code>! Call(_promiseCapability_.[[Reject]], …)</code> and <code>Return _promiseCapability_.[[Promise]]</code> (matching <code>Cyclic
+Module Record.Evaluate</code> step 9.d), and drop <code>AsyncFromSyncIteratorContinuation</code> step 1's <code>NOTE</code>:</p>
+<pre class="diff"><code>--- a/spec.html
++++ b/spec.html
+@@ -28238,7 +28238,10 @@
+               1. Suspend _moduleContext_ and remove it from the execution context stack.
+               1. Resume the context that is now on the top of the execution context stack as the running execution context.
+               1. Let _promiseCapability_ be ! NewPromiseCapability(%Promise%).
+-              1. IfAbruptRejectPromise(_result_, _promiseCapability_).
++              1. If _result_ is an abrupt completion, then
++                1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _result_.[[Value]] »).
++                1. Return _promiseCapability_.[[Promise]].
+               1. Perform ! Call(_promiseCapability_.[[Resolve]], *undefined*, « *undefined* »).
+               1. Return _promiseCapability_.[[Promise]].
+             &lt;/emu-alg&gt;
+</code></pre>
+<h2 id="test262">test262</h2>
+<p><code>language/statements/for-await-of/</code> exercises <code>AsyncFromSyncIteratorContinuation</code> on abrupt <code>IteratorComplete</code>,
+<code>IteratorValue</code>, and <code>IteratorClose</code> completions; <code>language/import/import-attributes/</code> exercises <code>Synthetic Module
+Record.Evaluate</code> on JSON modules.</p>
+</main>
+</div>
+<footer class="foot">
+<div class="foot-in">
+<p>ECMA-262 in Lean (a working title). Built from this repository at <code>acc6d4a</code>;
+the specification at tc39/ecma262 <code>b1eaed82f</code>, the tests at tc39/test262 <code>2e58f87d8</code>.
+Clause links go to the living draft at tc39.es, which may differ from the pinned text; clause numbers are the pinned text's.</p>
+</div>
+</footer>
+</body>
+</html>
