@@ -610,7 +610,7 @@ html:not(.js) .deck-bar { display: none; }
 html:not(.js) .deck-stage { width: 100%; aspect-ratio: auto; overflow: visible; border: 0; box-shadow: none; }
 
 .slide {
-  position: absolute; inset: 0; padding: 3.6cqh 4.2cqw;
+  position: absolute; inset: 0; padding: 3cqh 3.4cqw;
   display: flex; flex-direction: column; justify-content: space-between;
   opacity: 0; pointer-events: none;
   background: var(--paper); overflow: hidden;
@@ -621,20 +621,20 @@ html.in-iframe .bar { display: none !important; }
 html:not(.js) .slide { position: static; opacity: 1; pointer-events: auto; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 1.5rem; padding: 2rem; }
 
 .slide-center { justify-content: center; align-items: center; text-align: center; }
-.hero-wrap { max-width: 84%; }
-.hero-h1 { font-size: clamp(2.2rem, 6.4cqw, 4.6rem); letter-spacing: -0.03em; margin: 0 0 2cqh; line-height: 1.1; }
+.hero-wrap { max-width: 88%; }
+.hero-h1 { font-size: clamp(2.4rem, 6.8cqw, 5.6rem); letter-spacing: -0.03em; margin: 0 0 2cqh; line-height: 1.1; }
 .hero-h1 code { background: var(--surface); padding: 0.06em 0.24em; border-radius: 8px; font-size: 0.9em; }
-.hero-sub { font-size: clamp(1.2rem, 2.8cqw, 2.1rem); color: var(--ink-2); margin: 0; font-family: var(--serif); max-width: none; }
+.hero-sub { font-size: clamp(1.3rem, 3.1cqw, 2.6rem); color: var(--ink-2); margin: 0; font-family: var(--serif); max-width: none; }
 
-.slide-top { flex: 0 0 auto; margin-bottom: 2cqh; }
-.slide h2 { margin: 0; font-size: clamp(1.35rem, 2.85cqw, 2.25rem); letter-spacing: -0.02em; }
+.slide-top { flex: 0 0 auto; margin-bottom: 1.6cqh; }
+.slide h2 { margin: 0; font-size: clamp(1.45rem, 3.1cqw, 2.75rem); letter-spacing: -0.02em; }
 .slide-fill { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 
 /* Section opener morph: starts centered at hero size on an empty slide, slides & shrinks to h2 on step 1 */
 .slide.snap-step * { transition: none !important; }
-.morph-spacer { display: block; font-size: clamp(1.35rem, 2.85cqw, 2.25rem); line-height: 1.25; visibility: hidden; pointer-events: none; }
+.morph-spacer { display: block; font-size: clamp(1.45rem, 3.1cqw, 2.75rem); line-height: 1.25; visibility: hidden; pointer-events: none; }
 .has-morph .morph-h2 {
-  position: absolute; top: 3.6cqh; left: 4.2cqw; z-index: 3;
+  position: absolute; top: 3cqh; left: 3.4cqw; z-index: 3;
   display: inline-block; white-space: nowrap; text-wrap: nowrap;
   transform-origin: 0 0; transform: scale(1) translate(0%, 0%);
 }
@@ -673,28 +673,28 @@ html.js .has-morph:not([data-step="1"]):not([data-step="2"]) .morph-body {
 .pipe-svg { width: 100%; height: 100%; max-height: 100%; display: block; }
 .pipe-svg .dg-box { stroke-width: 2; }
 .pipe-svg .dg-a { stroke-width: 2.2; }
-.p-title-svg { fill: var(--ink); font-size: 22px; font-weight: 700; }
+.p-title-svg { fill: var(--ink); font-size: 26px; font-weight: 700; }
 
-/* Slides 8–10: Prose in SpecTec (quoted spec.html prose + how it translates -> SpecTec) */
+/* Slides 6–8: Prose in SpecTec (quoted spec.html prose + how it translates -> SpecTec) */
 .prose-translate-body {
-  padding: 2.6cqh 2.4cqw; background: var(--paper);
-  display: flex; flex-direction: column; gap: 2cqh;
+  padding: 2.2cqh 2.2cqw; background: var(--paper);
+  display: flex; flex-direction: column; gap: 1.8cqh;
 }
 .prose-spec-quote {
-  margin: 0; max-width: none; padding: 1.6cqh 1.8cqw;
+  margin: 0; max-width: none; padding: 1.5cqh 1.8cqw;
   border-left: 3.5px solid var(--quote); background: var(--quote-bg);
   border-radius: 0 8px 8px 0;
-  font-family: var(--serif); font-size: clamp(0.86rem, 1.48cqw, 1.15rem); line-height: 1.5; color: var(--ink);
+  font-family: var(--serif); font-size: clamp(1rem, 1.82cqw, 1.95rem); line-height: 1.44; color: var(--ink);
 }
-.prose-spec-list p { margin: 0 0 1cqh; max-width: none; }
-.prose-spec-list ul { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.6cqh; }
-.prose-spec-list li { margin: 0; max-width: none; font-size: clamp(0.8rem, 1.32cqw, 1.02rem); line-height: 1.42; }
+.prose-spec-list p { margin: 0 0 0.8cqh; max-width: none; }
+.prose-spec-list ul { margin: 0; padding-left: 1.5rem; display: flex; flex-direction: column; gap: 0.55cqh; }
+.prose-spec-list li { margin: 0; max-width: none; font-size: clamp(0.92rem, 1.56cqw, 1.65rem); line-height: 1.36; }
 .translate-note {
   display: flex; align-items: baseline; gap: 0.9cqw;
-  padding: 1.4cqh 1.6cqw; border-radius: 8px;
+  padding: 1.3cqh 1.6cqw; border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--rule));
   background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
-  font-size: clamp(0.78rem, 1.28cqw, 0.98rem); line-height: 1.45; color: var(--ink);
+  font-size: clamp(0.92rem, 1.52cqw, 1.6rem); line-height: 1.4; color: var(--ink);
 }
 .translate-note .badge { flex: none; }
 
@@ -743,21 +743,22 @@ html.js .has-morph:not([data-step="1"]):not([data-step="2"]) .morph-body {
 }
 .code-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  padding: 1.2cqh 1.6cqw; background: var(--surface-2); border-bottom: 1px solid var(--rule);
-  font-size: clamp(0.75rem, 1.2cqw, 0.9rem);
+  padding: 1.1cqh 1.6cqw; background: var(--surface-2); border-bottom: 1px solid var(--rule);
+  font-size: clamp(0.88rem, 1.42cqw, 1.35rem);
 }
 .code-bar code { background: none; padding: 0; font-weight: 600; }
 pre.spec-code {
-  margin: 0; padding: 3cqh 2.4cqw; font: clamp(0.82rem, 1.5cqw, 1.22rem)/1.65 var(--mono);
+  margin: 0; padding: 2.5cqh 2.2cqw; font: clamp(1rem, 1.82cqw, 2.1rem)/1.48 var(--mono);
   white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border: 0;
 }
-pre.lean-code { font-size: clamp(0.68rem, 1.18cqw, 0.95rem); line-height: 1.5; padding: 2.2cqh 2.1cqw; }
+pre.lean-code { font-size: clamp(0.92rem, 1.72cqw, 1.95rem); line-height: 1.4; padding: 2cqh 2cqw; }
+pre.spec-code.code-lg { font-size: clamp(1rem, 1.86cqw, 2.15rem); line-height: 1.45; padding: 2.3cqh 2.2cqw; }
 pre.spec-code .k { color: var(--k); font-weight: 600; }
 pre.spec-code .s { color: var(--s); }
 pre.spec-code .c { color: var(--c); font-style: italic; }
 pre.spec-code .o, pre.spec-code .n { color: var(--o); }
 pre.spec-code .d { font-weight: 700; }
-pre.js-big { font-size: clamp(1.1rem, 2.2cqw, 1.75rem); padding: 6cqh 3cqw; }
+pre.js-big { font-size: clamp(1.4rem, 2.8cqw, 3.1rem); padding: 6cqh 3cqw; }
 
 /* Slide 5 diff animation */
 .diff-ins {
@@ -782,36 +783,36 @@ pre.js-big { font-size: clamp(1.1rem, 2.2cqw, 1.75rem); padding: 6cqh 3cqw; }
 .step3-live { width: 100%; height: 100%; border: 1.5px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); }
 .step-dbg-iframe { width: 100%; height: 100%; border: 0; display: block; }
 
-/* Slide 8: Compact 14-proposal table fitting cleanly inside 16:9 */
+/* Slide 12: Compact 14-proposal table fitting cleanly inside 16:9 */
 .prop117-box { border-radius: 8px; overflow: hidden; }
-.prop117-table { font-size: clamp(0.66rem, 1.06cqw, 0.84rem); line-height: 1.22; }
-.prop117-table th, .prop117-table td { padding: 0.52cqh 0.8cqw; vertical-align: middle; white-space: nowrap; }
-.prop117-table td.p-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26cqw; }
+.prop117-table { font-size: clamp(0.8rem, 1.34cqw, 1.42rem); line-height: 1.2; }
+.prop117-table th, .prop117-table td { padding: 0.46cqh 0.75cqw; vertical-align: middle; white-space: nowrap; }
+.prop117-table td.p-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 31cqw; }
 .prop117-table td.p-title a { text-decoration: none; font-weight: 550; }
 .prop117-table td.p-title a:hover { text-decoration: underline; }
 .open.open-xs { padding: 0.04rem 0.48rem; font-size: 0.92em; }
 
-/* Slides 9 & 10: Clean bullets & sub-bullets */
-.slide-bullets-wrap { justify-content: flex-start; padding-top: 3.2cqh; }
+/* Slides 13 & 14: Clean bullets & sub-bullets */
+.slide-bullets-wrap { justify-content: flex-start; padding-top: 2.2cqh; }
 main ul.slide-bullets {
   list-style: disc; margin: 0; padding-left: 2.3cqw;
-  display: flex; flex-direction: column; gap: 2.7cqh;
+  display: flex; flex-direction: column; gap: 2.1cqh;
 }
 main ul.slide-bullets > li {
   margin: 0; max-width: none;
-  font-size: clamp(1.08rem, 2.02cqw, 1.56rem); line-height: 1.28;
+  font-size: clamp(1.18rem, 2.22cqw, 2.3rem); line-height: 1.24;
   color: var(--ink);
 }
 main ul.slide-bullets > li::marker { color: var(--accent); }
 main ul.slide-bullets > li > strong { font-weight: 650; margin-right: 0.3em; }
 main ul.slide-bullets > li > em { font-size: 0.8em; font-weight: 400; }
 main ul.slide-bullets > li > ul {
-  list-style: circle; margin: 0.65cqh 0 0; padding-left: 2.2cqw;
-  display: flex; flex-direction: column; gap: 0.45cqh;
+  list-style: circle; margin: 0.5cqh 0 0; padding-left: 2.2cqw;
+  display: flex; flex-direction: column; gap: 0.38cqh;
 }
 main ul.slide-bullets > li > ul > li {
   margin: 0; max-width: none;
-  font-size: clamp(0.86rem, 1.44cqw, 1.12rem); line-height: 1.38;
+  font-size: clamp(0.98rem, 1.62cqw, 1.68rem); line-height: 1.32;
   color: var(--ink-2);
 }
 main ul.slide-bullets > li > ul > li::marker { color: var(--ink-2); }
@@ -828,9 +829,9 @@ html.js .slide[data-step="4"] .reveal-item[data-reveal="2"],
 html.js .slide[data-step="4"] .reveal-item[data-reveal="3"],
 html.js .slide[data-step="4"] .reveal-item[data-reveal="4"] { opacity: 1; transform: none; }
 
-/* Full-screen Present mode: zero controls, fixed 16:9 stage centered in viewport */
+/* Full-screen Present mode: zero controls, edge-to-edge 16:9 stage centered in viewport */
 html.deck-present, html.deck-present body {
-  height: 100vh; overflow: hidden; margin: 0; background: var(--surface-2);
+  height: 100vh; overflow: hidden; margin: 0; background: var(--paper);
 }
 html.deck-present .bar, html.deck-present .deck-bar, html.deck-present .foot, html.deck-present .skip { display: none !important; }
 html.deck-present .page.slides-page {
@@ -839,8 +840,8 @@ html.deck-present .page.slides-page {
 }
 html.deck-present .page.slides-page main { width: 100%; height: 100%; display: grid; place-items: center; }
 html.deck-present .deck-stage {
-  width: min(97vw, calc(96vh * 16 / 9)); aspect-ratio: 16 / 9;
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.16);
+  width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
+  border: 0; border-radius: 0; box-shadow: none;
 }
 
 /* Live debugger modal overlay */

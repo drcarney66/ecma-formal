@@ -323,10 +323,49 @@
         else if (idx > 0) { idx--; step = maxStepOf(idx); syncDeck(); }
       };
 
-      var setPresent = function (on) {
+      var fsElement = function () {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      };
+
+      var enterFullscreen = function () {
+        try {
+          var fn = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (fn && !fsElement()) {
+            var p = fn.call(root);
+            if (p && p.catch) p.catch(function () {});
+          }
+        } catch (e) { /* ignore when not in a user gesture */ }
+      };
+
+      var exitFullscreen = function () {
+        try {
+          var fn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (fn && fsElement()) {
+            var p = fn.call(document);
+            if (p && p.catch) p.catch(function () {});
+          }
+        } catch (e) { /* none */ }
+      };
+
+      var setPresent = function (on, useFs) {
         presenting = on;
         syncDeck();
+        if (on && useFs !== false) enterFullscreen();
+        else if (!on) exitFullscreen();
       };
+
+      var onFsChange = function () {
+        var inFs = !!fsElement();
+        if (!inFs && presenting) {
+          presenting = false;
+          syncDeck();
+        } else if (inFs && !presenting) {
+          presenting = true;
+          syncDeck();
+        }
+      };
+      document.addEventListener("fullscreenchange", onFsChange);
+      document.addEventListener("webkitfullscreenchange", onFsChange);
 
       var focusDeck = function () {
         try {
@@ -397,7 +436,9 @@
           if (presenting) { e.preventDefault(); setPresent(false); }
         } else if (e.key === "f" || e.key === "F") {
           e.preventDefault();
-          setPresent(!presenting);
+          var canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+          if (presenting && canFs && !fsElement()) enterFullscreen();
+          else setPresent(!presenting);
         } else if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && tag !== "BUTTON" && tag !== "A")) {
           e.preventDefault();
           advance();
