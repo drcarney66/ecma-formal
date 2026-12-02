@@ -34,7 +34,7 @@
       <h2 id="pipeline">Architecture</h2>
     </div>
     <div class="slide-fill">
-      <svg class="pipe-svg" viewBox="0 0 960 380" role="img" aria-label="spec.html and SpecTec form a verified HTML bijection; SpecTec compiles to the proved Lean 4 Engine, which runs test262 and powers the Wasm and native debugger">
+      <svg class="pipe-svg" viewBox="10 38 940 304" role="img" aria-label="spec.html and SpecTec form a verified HTML bijection; SpecTec compiles to the proved Lean 4 Engine, which runs test262 and powers the Wasm and native debugger">
         <defs>
           <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path class="dg-ah" d="M0,0 L10,5 L0,10 z"/>
@@ -43,19 +43,19 @@
 
         <!-- spec.html -->
         <rect class="dg-box spec" x="20" y="60" width="240" height="96" rx="12"/>
-        <text x="140" y="116" text-anchor="middle" class="p-title-svg">spec.html</text>
+        <text x="140" y="117" text-anchor="middle" class="p-title-svg">spec.html</text>
 
         <!-- spec.html -> SpecTec -->
         <path class="dg-a" d="M266,108 L352,108" marker-end="url(#arr)"/>
 
         <!-- SpecTec -->
         <rect class="dg-box lean" x="360" y="60" width="240" height="96" rx="12"/>
-        <text x="480" y="116" text-anchor="middle" class="p-title-svg">SpecTec</text>
+        <text x="480" y="117" text-anchor="middle" class="p-title-svg">SpecTec</text>
 
         <!-- SpecTec -> HTML bijection -> spec.html -->
         <path class="dg-a" d="M480,162 L480,258 Q480,272 466,272 L438,272" marker-end="url(#arr)"/>
         <rect class="dg-box spec" x="190" y="224" width="240" height="96" rx="12"/>
-        <text x="310" y="280" text-anchor="middle" class="p-title-svg">HTML bijection</text>
+        <text x="310" y="281" text-anchor="middle" class="p-title-svg">HTML bijection</text>
         <path class="dg-a" d="M184,272 L154,272 Q140,272 140,258 L140,164" marker-end="url(#arr)"/>
 
         <!-- SpecTec -> Lean 4 Engine -->
@@ -63,14 +63,14 @@
 
         <!-- Lean 4 Engine -->
         <rect class="dg-box proved" x="700" y="60" width="240" height="96" rx="12"/>
-        <text x="820" y="116" text-anchor="middle" class="p-title-svg">Lean 4 Engine</text>
+        <text x="820" y="117" text-anchor="middle" class="p-title-svg">Lean 4 Engine</text>
 
         <!-- Lean 4 Engine -> Debugger -->
         <path class="dg-a" d="M820,162 L820,216" marker-end="url(#arr)"/>
 
         <!-- Debugger -->
         <rect class="dg-box lean" x="700" y="224" width="240" height="96" rx="12"/>
-        <text x="820" y="280" text-anchor="middle" class="p-title-svg">Debugger</text>
+        <text x="820" y="281" text-anchor="middle" class="p-title-svg">Debugger</text>
       </svg>
     </div>
   </section>
@@ -90,7 +90,8 @@
               <span class="muted">§7.1.4 ToNumber ( arg )</span>
             </div>
             <pre class="spec-code lean-code" data-verbatim>&lt;emu-clause id="sec-tonumber" type="abstract operation"&gt;
-  &lt;h1&gt;ToNumber ( _arg_: an ECMAScript language value ): either a normal completion containing a Number or a throw completion&lt;/h1&gt;
+  &lt;h1&gt;ToNumber ( _arg_: an ECMAScript language value ):
+      either a normal completion containing a Number or a throw completion&lt;/h1&gt;
   &lt;emu-alg&gt;
     1. If _arg_ is a Number, return _arg_.
     1. If _arg_ is either a Symbol or a BigInt, throw a *TypeError* exception.
@@ -111,9 +112,9 @@
             <div class="code-bar">
               <code>spec/spectec/clauses/S07.spectec</code>
             </div>
-            <pre class="spec-code lean-code" data-verbatim><span class="k">def</span> <span class="o">@sec-tonumber</span> <span class="s">"ToNumber"</span>
-  (<span class="k">kind</span> <span class="k">ao</span> <span class="k">params</span> [arg : <span class="s">#"ECMAScript language value"</span>] -&gt; <span class="k">completion</span>&lt;Number&gt; | <span class="s">#"throw completion"</span>)
-  <span class="k">vars</span> [arg, primitiveValue] {
+            <pre class="spec-code lean-code" data-verbatim><span class="k">def</span> <span class="o">@sec-tonumber</span> <span class="s">"ToNumber"</span> (<span class="k">kind</span> <span class="k">ao</span>
+  <span class="k">params</span> [arg : <span class="s">#"ECMAScript language value"</span>]
+  -&gt; <span class="k">completion</span>&lt;Number&gt; | <span class="s">#"throw completion"</span>) <span class="k">vars</span> [arg, primitiveValue] {
   <span class="k">if</span> arg <span class="k">is</span> <span class="k">ty</span> {Number} -&gt; <span class="k">return</span> arg
   <span class="k">if</span> arg <span class="k">is</span> <span class="k">ty</span> {Symbol; BigInt} -&gt; <span class="k">throw</span> <span class="o">@ph-new-error</span>([[TypeError]])
   <span class="k">if</span> arg <span class="k">is</span> <span class="k">val</span> {undefined} -&gt; <span class="k">return</span> nan
@@ -142,9 +143,9 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec.html</code>
-              <span class="muted">§13.1 Identifiers &amp; §13.2.5 Object Initializer</span>
+              <span class="muted">§13.1 Identifiers</span>
             </div>
-            <pre class="spec-code lean-code" data-verbatim>&lt;emu-grammar type="definition"&gt;
+            <pre class="spec-code code-lg" data-verbatim>&lt;emu-grammar type="definition"&gt;
   IdentifierReference[Yield, Await] :
     Identifier
     [~Yield] `yield`
@@ -152,13 +153,6 @@
 
   Identifier :
     IdentifierName but not ReservedWord
-
-  PropertyDefinition[Yield, Await] :
-    IdentifierReference[?Yield, ?Await]
-    CoverInitializedName[?Yield, ?Await]
-    PropertyName[?Yield, ?Await] `:` AssignmentExpression[+In, ?Yield, ?Await]
-    MethodDefinition[?Yield, ?Await]
-    `...` AssignmentExpression[+In, ?Yield, ?Await]
 &lt;/emu-grammar&gt;</pre>
           </div>
         </div>
@@ -167,7 +161,7 @@
             <div class="code-bar">
               <code>spec/spectec/03-grammar-syntactic.spectec</code>
             </div>
-            <pre class="spec-code lean-code" data-verbatim><span class="k">rule</span> syntactic |IdentifierReference| [Yield, Await] : {
+            <pre class="spec-code code-lg" data-verbatim><span class="k">rule</span> syntactic |IdentifierReference| [Yield, Await] : {
   | |Identifier|
   | [~Yield] <span class="s">"yield"</span>
   | [~Await] <span class="s">"await"</span>
@@ -175,14 +169,6 @@
 
 <span class="k">rule</span> syntactic |Identifier| [] : {
   | |IdentifierName| <span class="k">butnot</span> |ReservedWord|
-}
-
-<span class="k">rule</span> syntactic |PropertyDefinition| [Yield, Await] : {
-  | |IdentifierReference[?Yield, ?Await]|
-  | |CoverInitializedName[?Yield, ?Await]|
-  | |PropertyName[?Yield, ?Await]| <span class="s">":"</span> |AssignmentExpression[+In, ?Yield, ?Await]|
-  | |MethodDefinition[?Yield, ?Await]|
-  | <span class="s">"..."</span> |AssignmentExpression[+In, ?Yield, ?Await]|
 }</pre>
           </div>
         </div>
@@ -201,28 +187,18 @@
           <div class="code-window">
             <div class="code-bar">
               <code>spec.html</code>
-              <span class="muted">§6.2.4 Table 8 — Completion Record Fields</span>
+              <span class="muted">§6.2.4 Table 8 — Completion Record Fields (excerpt)</span>
             </div>
-            <pre class="spec-code lean-code" data-verbatim>&lt;emu-table id="table-completion-record-fields" caption="Completion Record Fields"&gt;
+            <pre class="spec-code code-lg" data-verbatim>&lt;emu-table id="table-completion-record-fields"&gt;
   &lt;table&gt;
-    &lt;thead&gt;
-      &lt;tr&gt;&lt;th&gt;Field Name&lt;/th&gt;&lt;th&gt;Value&lt;/th&gt;&lt;th&gt;Meaning&lt;/th&gt;&lt;/tr&gt;
-    &lt;/thead&gt;
-    &lt;tr&gt;
-      &lt;td&gt;[[Type]]&lt;/td&gt;
-      &lt;td&gt;~normal~, ~break~, ~continue~, ~return~, or ~throw~&lt;/td&gt;
-      &lt;td&gt;The type of completion that occurred.&lt;/td&gt;
-    &lt;/tr&gt;
+    &lt;tr&gt;&lt;th&gt;Field Name&lt;/th&gt;&lt;th&gt;Value&lt;/th&gt;&lt;th&gt;Meaning&lt;/th&gt;&lt;/tr&gt;
+    <span class="c">&lt;!-- … [[Type]] … --&gt;</span>
     &lt;tr&gt;
       &lt;td&gt;[[Value]]&lt;/td&gt;
       &lt;td&gt;any value except a Completion Record&lt;/td&gt;
       &lt;td&gt;The value that was produced.&lt;/td&gt;
     &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td&gt;[[Target]]&lt;/td&gt;
-      &lt;td&gt;a String or ~empty~&lt;/td&gt;
-      &lt;td&gt;The target label for directed control transfers…&lt;/td&gt;
-    &lt;/tr&gt;
+    <span class="c">&lt;!-- … [[Target]] … --&gt;</span>
   &lt;/table&gt;
 &lt;/emu-table&gt;</pre>
           </div>
@@ -232,25 +208,18 @@
             <div class="code-bar">
               <code>spec/spectec/09-tables.spectec</code>
             </div>
-            <pre class="spec-code lean-code" data-verbatim><span class="k">table</span> <span class="s">t"table-completion-record-fields"</span> <span class="o">@sec-completion-record-specification-type#0</span> {
-  <span class="k">kind</span> fields    <span class="k">thead</span> true    <span class="k">schema</span> (<span class="s">"Completion Record"</span>, false)    <span class="k">vars</span> []
+            <pre class="spec-code code-lg" data-verbatim><span class="k">table</span> <span class="s">t"table-completion-record-fields"</span> {
+  <span class="k">kind</span> fields   <span class="k">schema</span> (<span class="s">"Completion Record"</span>, false)
   <span class="k">rows</span> [
-    <span class="k">row</span> [ <span class="k">cell</span> { <span class="k">text</span> <span class="s">"Field Name"</span> }  <span class="k">cell</span> { <span class="k">text</span> <span class="s">"Value"</span> }  <span class="k">cell</span> { <span class="k">text</span> <span class="s">"Meaning"</span> } ]
-    <span class="k">row</span> [
-      <span class="k">cell</span> { <span class="k">field</span> [[Type]] }
-      <span class="k">cell</span> { <span class="k">ty</span> (<span class="k">val</span>(<span class="s">~normal~</span>) | <span class="k">val</span>(<span class="s">~break~</span>) | <span class="k">val</span>(<span class="s">~continue~</span>) | <span class="k">val</span>(<span class="s">~return~</span>) | <span class="k">val</span>(<span class="s">~throw~</span>)) }
-      <span class="k">cell</span> { <span class="k">text</span> <span class="s">"The type of completion that occurred."</span> }
-    ]
+    <span class="c">…</span>
     <span class="k">row</span> [
       <span class="k">cell</span> { <span class="k">field</span> [[Value]] }
-      <span class="k">cell</span> { <span class="k">ty</span> (<span class="k">pred</span>(<span class="k">sat</span> <span class="o">@ph-type-except</span>(<span class="k">data</span> <span class="k">sort</span> <span class="s">#"Completion Record"</span>))) }
+      <span class="k">cell</span> {
+        <span class="k">ty</span> (<span class="k">pred</span>(<span class="k">sat</span> <span class="o">@ph-type-except</span>(<span class="k">data</span> <span class="k">sort</span> <span class="s">#"Completion Record"</span>)))
+      }
       <span class="k">cell</span> { <span class="k">text</span> <span class="s">"The value that was produced."</span> }
     ]
-    <span class="k">row</span> [
-      <span class="k">cell</span> { <span class="k">field</span> [[Target]] }
-      <span class="k">cell</span> { <span class="k">ty</span> (String | <span class="k">val</span>(<span class="s">~empty~</span>)) }
-      <span class="k">cell</span> { <span class="k">text</span> <span class="s">"The target label for directed control transfers…"</span> }
-    ]
+    <span class="c">…</span>
   ]
 }</pre>
           </div>
@@ -288,20 +257,20 @@
             <div class="code-bar">
               <code>spec/spectec/prose/01-model.spectec</code>
             </div>
-            <pre class="spec-code lean-code" data-verbatim><span class="c">--- The case view of an IEEE 754-2019 binary64 Number value (§6.1.6.1).</span>
+            <pre class="spec-code code-lg" data-verbatim><span class="c">--- Case view of IEEE 754-2019 binary64 Number (§6.1.6.1).</span>
 <span class="k">syntax</span> NumView (Math : Type) {
-  | nan  | posInf  | negInf  | posZero  | negZero  | finite (m : Math)
+  | nan | posInf | negInf | posZero | negZero | finite (m : Math)
 }
 
-<span class="c">--- A model of the specification's sorts and primitive operations (excerpt).</span>
+<span class="c">--- Abstract sorts &amp; primitive operations (excerpt).</span>
 <span class="k">syntax</span> Model <span class="k">record</span> {
-  Math : Type;          Num : Type;           Str : Type;
-  Addr : Type;          Node : Type;          Heap : Type -&gt; Type;
+  Math : Type;  Num : Type;  Str : Type;
+  Addr : Type;  Node : Type; Heap : Type -&gt; Type;
 
-  numView : Num -&gt; NumView(Math);             <span class="c">--- inspect binary64 value</span>
-  numOf   : Math -&gt; Num;                      <span class="c">--- 𝔽(x): roundTiesToEven (§6.1.6.1)</span>
-  numAdd  : Num -&gt; Num -&gt; Num;                <span class="c">--- IEEE 754-2019 addition</span>
-  numNeg  : Num -&gt; Num;                       <span class="c">--- unary negation</span>
+  numView : Num -&gt; NumView(Math);  <span class="c">--- inspect binary64</span>
+  numOf   : Math -&gt; Num;           <span class="c">--- 𝔽(x): roundTiesToEven</span>
+  numAdd  : Num -&gt; Num -&gt; Num;     <span class="c">--- IEEE 754 addition</span>
+  numNeg  : Num -&gt; Num;            <span class="c">--- unary negation</span>
 }</pre>
           </div>
         </div>
@@ -344,14 +313,16 @@
             <div class="code-bar">
               <code>spec/spectec/prose/07-memory-model.spectec</code>
             </div>
-            <pre class="spec-code lean-code" data-verbatim><span class="c">--- happens-before (§29.6.6): the least Relation closed under its four rules.</span>
+            <pre class="spec-code code-lg" data-verbatim><span class="c">--- happens-before (§29.6.6): least Relation under four rules.</span>
 <span class="k">relation</span> HB (rbf : Rbf(E)) (hsw : Rel(E)) : Rel(E) {
   <span class="k">rule</span> agent {a b : E} :
     HB(rbf, hsw, a, b) :- agentOrder(x, a, b);
   <span class="k">rule</span> sync  {a b : E} :
     HB(rbf, hsw, a, b) :- SyncWith(x, rbf, hsw, a, b);
   <span class="k">rule</span> init  {a b : E} :
-    HB(rbf, hsw, a, b) :- inSdb(x, a), inSdb(x, b), x.order(a) = .init, rangesOverlapping(x, a, b);
+    HB(rbf, hsw, a, b) :-
+      inSdb(x, a), inSdb(x, b),
+      x.order(a) = .init, rangesOverlapping(x, a, b);
   <span class="k">rule</span> trans {a b c : E} :
     HB(rbf, hsw, a, b) :- HB(rbf, hsw, a, c), HB(rbf, hsw, c, b);
 }</pre>
@@ -395,18 +366,20 @@
             </div>
             <pre class="spec-code lean-code" data-verbatim><span class="k">laws</span> Model.NumLaws (M : Model) {
   <span class="c">--- sec-numeric-types-number-unaryMinus:</span>
-  <span class="c">--- "Return the negation of number; that is, compute a Number with the same magnitude but opposite sign."</span>
-  <span class="k">law</span> numNeg_view : <span class="k">forall</span> a, M.numView(M.numNeg(a)) = <span class="k">match</span> M.numView(a) <span class="k">with</span>
-    | .nan =&gt; .nan        | .posInf =&gt; .negInf    | .posZero =&gt; .negZero
-    | .negInf =&gt; .posInf  | .negZero =&gt; .posZero  | .finite(m) =&gt; .finite(M.neg(m))
-  <span class="k">end</span>;
+  <span class="c">--- "Return the negation of number; same magnitude, opposite sign."</span>
+  <span class="k">law</span> numNeg_view : <span class="k">forall</span> a, M.numView(M.numNeg(a)) =
+    <span class="k">match</span> M.numView(a) <span class="k">with</span>
+    | .nan =&gt; .nan        | .posInf =&gt; .negInf   | .posZero =&gt; .negZero
+    | .negInf =&gt; .posInf  | .negZero =&gt; .posZero | .finite(m) =&gt; .finite(M.neg(m))
+    <span class="k">end</span>;
 }
 
 <span class="k">laws</span> Host.HookLaws (H : Host(M)) {
   <span class="c">--- sec-hosts-and-implementations:</span>
-  <span class="c">--- "A host hook must conform to at least the following requirements: It must return either a normal completion or a throw completion."</span>
+  <span class="c">--- "It must return either a normal completion or a throw completion."</span>
   <span class="k">law</span> hookCompletion : <span class="k">forall</span> c xs s r s',
-    H.answers(c, xs, s, r, s') -&gt; compType(r) = Known.eNormal \/ compType(r) = Known.eThrow;
+    H.answers(c, xs, s, r, s') -&gt;
+      compType(r) = Known.eNormal \/ compType(r) = Known.eThrow;
 }</pre>
           </div>
         </div>
@@ -449,7 +422,7 @@
             <div class="code-bar">
               <code>spec/spectec/clauses/S22.spectec</code>
             </div>
-            <pre class="spec-code lean-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
+            <pre class="spec-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
   (<span class="k">kind</span> <span class="k">builtin</span> <span class="k">params</span> [])
   <span class="k">vars</span> [<span class="s">#"this value"</span>, NewTarget, thisValue] {
   <span class="k">let</span> thisValue = this_value
@@ -462,7 +435,7 @@
             <div class="code-bar">
               <code>spec/spectec/clauses/S22.spectec</code>
             </div>
-            <pre class="spec-code lean-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
+            <pre class="spec-code"><span class="k">def</span> @sec-string.prototype.trim <span class="s">"String.prototype.trim"</span>
   (<span class="k">kind</span> <span class="k">builtin</span> <span class="k">params</span> [<span class="hl-ins">[characters]</span>])
   <span class="k">vars</span> [<span class="s">#"this value"</span>, NewTarget, <span class="hl-ins">characters</span>, thisValue] {
   <span class="k">let</span> thisValue = this_value
