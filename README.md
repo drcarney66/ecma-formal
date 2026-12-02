@@ -20,8 +20,9 @@ Outside them, `lean/SpecTec` is the standalone SpecTec compiler and `spec.html` 
 `lean/Ecma/Grammar/Gen`; `spectec-html` checks and splices SpecTec ↔ `spec.html`), and `lean/Tools/` holds the
 standalone tool executables: `Tools/SpecPrint` (`ecma-print`: imports only `Ecma`, checking generated ID tables and
 printing `Ecma.Gen` back byte for byte against `spec/spectec/`), `Tools/Typecheck` (`ecma-typecheck`: imports only
-`Ecma`, statically typechecking all specification algorithms, SDO rows, early-error rules, and tables), and
-`Tools/Test262Runner` (`test262-runner`: test262 on `ecma-run`).
+`Ecma`, statically typechecking all specification algorithms, SDO rows, early-error rules, and tables),
+`Tools/Test262Runner` (`test262-runner`: test262 on `ecma-run`), and `Tools/WasmEmit` (`wasm-emit`: direct
+`Lean.IR` → `wasm32` WebAssembly compiler with native JS `BigInt` bignums, no C or Emscripten).
 
 Every generated file is in a `Gen/` directory and is never edited by hand. `Ecma` holds definitions and stated
 laws only: no theorems, tactics, or `partial` or `unsafe` definitions (`scripts/quick_check.py` checks).
@@ -66,13 +67,12 @@ Outside `lean/`:
 | `scripts` | the generators' drivers, the wasm and site builds, tests |
 | `tools/dbg` | the debugger's page, Worker host and UI |
 | `site` | the landing pages |
-| `nix/lean-wasm` | the Lean runtime's patches for wasm64 |
 
 ## Tools
 
-Everything comes from the flake: Lean 4.35.0 (with Lake), Python, node; the `wasm` shell adds
-emscripten and the Lean runtime as wasm64 archives. Make each profile once, and again after
-`flake.nix` changes:
+Everything comes from the flake: Lean 4.35.0 (with Lake), Python, ruff, node, git; the `wasm` shell
+adds headless `chrome` and `firefox` for the debugger's browser tests. Make each profile once, and
+again after `flake.nix` changes:
 
     nix develop --profile ~/.local/state/ecma-formal/devshell -c true
     nix develop .#wasm --profile ~/.local/state/ecma-formal/devshell-wasm -c true
@@ -80,8 +80,8 @@ emscripten and the Lean runtime as wasm64 archives. Make each profile once, and 
 Then run commands in a profile (`D=~/.local/state/ecma-formal/devshell`):
 
     nix develop $D -c python3 scripts/generate.py   # all gitignored Gen/ modules and parser index
-    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print, ecma-typecheck, spectec, spectec-html, test262-runner (.lake/build/bin)
-    nix develop $D-wasm -c python3 scripts/build_site.py    # dist/: the site, with the debugger's Worker build
+    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print, ecma-typecheck, spectec, spectec-html, test262-runner, wasm-emit (.lake/build/bin)
+    nix develop $D -c python3 scripts/build_site.py # dist/: the site, with the debugger's Worker build
 
 After cloning: `git submodule update --init --depth 1 external/ecma262 external/test262`.
 

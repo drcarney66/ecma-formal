@@ -55,7 +55,7 @@
 <text class="dg-l" x="658" y="264">implements</text>
 <rect class="dg-box" x="8" y="294" width="218" height="56" rx="5"/>
 <text class="dg-t" x="20" y="317">The debugger: {{DBG}}</text>
-<text class="dg-s" x="20" y="335">Wasm64 + native, step by step</text>
+<text class="dg-s" x="20" y="335">Wasm + native, step by step</text>
 <rect class="dg-box" x="8" y="368" width="218" height="56" rx="5"/>
 <text class="dg-t" x="20" y="391">test262</text>
 <text class="dg-s" x="20" y="409">TC39's suite, run on {{RUN}}</text>
@@ -108,8 +108,8 @@
 <ul class="steps">
 <li><strong>Specification semantics (<code>lean/Ecma</code>):</strong> <code>lean/Ecma/Lower</code> expands editorial macros such as <code>IfAbruptRejectPromise</code> and linearizes SpecTec algorithm bodies while preserving step paths; <code>Ecma.Machine.step</code> defines one small-step transition over call frames for any <code>Model</code> and <code>Host</code> (<a href="implements.html#Machine.Runs"><code>Machine.Runs</code></a>); and <a href="implements.html#Implements"><code>Ecma.Implements</code></a> states what it means for an implementation to conform. <code>lean/Ecma</code> contains zero theorems, tactics, <code>partial</code> defs or <code>unsafe</code> code (<code>scripts/quick_check.py</code>).</li>
 <li><strong>Reference engine and proofs (<code>lean/Engine</code>):</strong> Concrete carriers (exact rationals, IEEE 754 binary64, UTF-16 arrays, a chunked store), a proved parser over all six SpecTec grammars (<code>Engine.Claims.parseLaws</code>, <code>Engine.Claims.coverLaws</code>, <code>Engine.Claims.nodeLaws</code>), a concrete host with jobs, agents, modules and <code>$262</code>, and verified fast-path shortcuts ({{engine_lines}} lines of implementation, {{proof_lines}} lines of proofs). It runs JavaScript programs and {{t262_link}} as <code>{{RUN}}</code>, and <a href="what-is-proved.html">What is proved</a> explains <code>Engine.implements</code> and <code>Engine.run_sound</code>.</li>
-<li><strong>Interactive step debugger (<code>lean/Debugger</code>):</strong> Drives the specification machine forward and in reverse as <code>{{DBG}}</code> ({{debugger_lines}} lines, native and 64-bit WebAssembly), pausing on clauses, step paths, throws and <code>Assert:</code> stops.</li>
-<li><strong>SpecTec compiler &amp; standalone tools (<code>lean/SpecTec</code>, <code>lean/Tools</code>):</strong> <code>spectec</code> and <code>spectec-html</code> ({{spectec_lean_lines}} lines, zero <code>Ecma</code> imports) parse, round-trip, emit and splice <code>spec/spectec/</code> ↔ <code>spec.html</code>; <code>lean/Tools</code> ({{tools_lines}} lines) provides <code>ecma-print</code> (SpecTec ↔ Lean bijection), <code>ecma-typecheck</code> (static modular spec typechecker), and <code>test262-runner</code>.</li>
+<li><strong>Interactive step debugger (<code>lean/Debugger</code>):</strong> Drives the specification machine forward and in reverse as <code>{{DBG}}</code> ({{debugger_lines}} lines, native and WebAssembly compiled directly from Lean IR by <code>wasm-emit</code>), pausing on clauses, step paths, throws and <code>Assert:</code> stops.</li>
+<li><strong>SpecTec compiler &amp; standalone tools (<code>lean/SpecTec</code>, <code>lean/Tools</code>):</strong> <code>spectec</code> and <code>spectec-html</code> ({{spectec_lean_lines}} lines, zero <code>Ecma</code> imports) parse, round-trip, emit and splice <code>spec/spectec/</code> ↔ <code>spec.html</code>; <code>lean/Tools</code> ({{tools_lines}} lines) provides <code>ecma-print</code> (SpecTec ↔ Lean bijection), <code>ecma-typecheck</code> (static modular spec typechecker), <code>test262-runner</code>, and <code>wasm-emit</code> (direct <code>Lean.IR</code> → <code>wasm32</code> compiler).</li>
 </ul>
 
 <h2 id="example">One clause, end to end</h2>
@@ -133,9 +133,9 @@
 <tr><td><code>lean/Ecma</code> (hand-written)</td><td class="num">{{ecma_files}}</td><td class="num">{{ecma_lines}}</td><td>downstream small-step machine, lowering &amp; <code>Implements</code> contract (<code>Gen/</code> is gitignored)</td></tr>
 <tr><td><code>lean/Engine</code> (outside proofs)</td><td class="num">{{engine_files}}</td><td class="num">{{engine_lines}}</td><td>concrete VM model, parser, host &amp; shortcuts</td></tr>
 <tr><td><code>lean/Engine/Proofs</code></td><td class="num">{{proof_files}}</td><td class="num">{{proof_lines}}</td><td>conformance &amp; parser proofs (<code>Engine.implements</code>, <code>Engine.run_sound</code>, <code>Engine.Claims.parseLaws</code>, <code>Engine.Claims.coverLaws</code>)</td></tr>
-<tr><td><code>lean/Debugger</code></td><td class="num">{{debugger_files}}</td><td class="num">{{debugger_lines}}</td><td>step debugger (<code>{{DBG}}</code>, native &amp; Wasm64)</td></tr>
+<tr><td><code>lean/Debugger</code></td><td class="num">{{debugger_files}}</td><td class="num">{{debugger_lines}}</td><td>step debugger (<code>{{DBG}}</code>, native &amp; Wasm)</td></tr>
 <tr><td><code>lean/SpecTec</code></td><td class="num">{{spectec_lean_files}}</td><td class="num">{{spectec_lean_lines}}</td><td>standalone SpecTec compiler &amp; <code>spec.html</code> bijection (<code>spectec</code>, <code>spectec-html</code>)</td></tr>
-<tr><td><code>lean/Tools</code></td><td class="num">{{tools_files}}</td><td class="num">{{tools_lines}}</td><td>standalone tools (<code>ecma-print</code>, <code>ecma-typecheck</code>, <code>test262-runner</code>)</td></tr>
+<tr><td><code>lean/Tools</code></td><td class="num">{{tools_files}}</td><td class="num">{{tools_lines}}</td><td>standalone tools (<code>ecma-print</code>, <code>ecma-typecheck</code>, <code>test262-runner</code>, <code>wasm-emit</code>)</td></tr>
 </tbody>
 </table>
 </div>

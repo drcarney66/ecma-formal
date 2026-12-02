@@ -1,6 +1,6 @@
 # Lean comes from the flake's dev shell (lean-toolchain records the same version for editors).
 name = "ecma-formal"
-defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "SpecTec", "SpecPrint", "Typecheck", "Test262Runner"]
+defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "wasm-emit", "Unicode", "Ecma", "Engine", "Debugger", "SpecTec", "SpecPrint", "Typecheck", "Test262Runner", "WasmEmit"]
 
 # The Unicode Character Database's tables (Unicode/Gen) and operations: no dependency on Ecma.
 [[lean_lib]]
@@ -94,3 +94,15 @@ name = "test262-runner"
 srcDir = "lean"
 root = "Tools.Test262Runner.Main"
 moreLinkArgs = ["lean/Tools/Test262Runner/posix.c"]
+
+# Direct Lean.IR -> WebAssembly (wasm32) compiler (imports only Lean/Std).
+[[lean_lib]]
+name = "WasmEmit"
+srcDir = "lean"
+globs = ["Tools.WasmEmit.+"]
+
+[[lean_exe]]
+name = "wasm-emit"
+srcDir = "lean"
+root = "Tools.WasmEmit.Main"
+supportInterpreter = true

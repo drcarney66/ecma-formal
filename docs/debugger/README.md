@@ -31,9 +31,10 @@ keeps each).
 
 ## Target and build
 
-**wasm64**: Chrome 133+, Firefox 134+, node; no Safari or bun. `scripts/build_wasm.py` (in the flake's
-`wasm` shell, README.md) compiles the C that `lake build ecma-dbg` emits with emscripten against the
-Lean runtime's wasm64 archives (`nix/lean-wasm`), into `build/web/ecma-dbg-web.{mjs,wasm}`.
+**wasm32**: Chrome/Edge 112+, Firefox 121+, Safari 16.4+, and node. `wasm-emit` (`lean/Tools/WasmEmit`,
+invoked via `scripts/build_wasm.py`) compiles Lake's `.olean` `Lean.IR` declarations directly into
+`build/web/ecma-dbg-web.{mjs,wasm}` (`wasm32` linear memory with `i64` Lean handles, Perceus RC, Wasm tail
+calls, static constant pre-baking, and native JS `BigInt` bignums — no C emission or Emscripten).
 
 ## Decided
 
@@ -98,6 +99,4 @@ Lean runtime's wasm64 archives (`nix/lean-wasm`), into `build/web/ecma-dbg-web.{
 - **U9 Referenced by.** Not built: a reverse index built at a pause on request
   (`specReferrers` {addr}), if the heap pane wants it.
 
-Risks: Memory64 support (Safari); the Emscripten path is unmaintained upstream,
-so a Lean bump may need the patches redone; browser Worker stack limits are
-untested.
+Risks: browser Worker stack limits on deeply non-tail-recursive inputs.
