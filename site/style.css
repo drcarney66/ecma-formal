@@ -674,7 +674,6 @@ html.js .has-morph:not([data-step="1"]):not([data-step="2"]) .morph-body {
 .pipe-svg .dg-box { stroke-width: 2; }
 .pipe-svg .dg-a { stroke-width: 2.2; }
 .p-title-svg { fill: var(--ink); font-size: 22px; font-weight: 700; }
-.p-sub-svg { fill: var(--ink-2); font-size: 14.5px; }
 
 /* Slides 8–10: Prose in SpecTec (quoted spec.html prose + how it translates -> SpecTec) */
 .prose-translate-body {
