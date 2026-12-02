@@ -9,7 +9,7 @@ public import Ecma.Notation.Syntax
 
 Shared lexical token formatters (`Ecma.SpecTec`) plus byte-for-byte printers for
 `01-grammar-*.spectec`..`06-grammar-*.spectec` and `07-grammar-index.spectec`.
-All functions are structurally recursive and match `crates/spectec/src/print.rs`.
+All functions are structurally recursive and match `Tools.SpecTec.Print`.
 -/
 
 @[expose] public section

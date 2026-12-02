@@ -10,7 +10,7 @@ memory is killed and fails. Then lean/Ecma (outside Gen/) is checked to hold no 
 unsafe definition: the specification is definitions and stated laws only. Then every generated id namespace
 in lean/Ecma/Gen/Decls.lean, lean/Ecma/Grammar/Gen (NT, Param, Gen.prodIds), lean/Ecma/Gen/Tables.lean, and
 tests/parser/grammar_index.txt is checked to be sorted alphabetically and unique;
-and, with a current target/release/spectec, regenerating from `spec/spectec/` writes the same
+and, with a current .lake/build/bin/spectec, regenerating from `spec/spectec/` writes the same
 lean/Ecma/Gen, lean/Ecma/Grammar/Gen, and tests/parser/grammar_index.txt byte for byte, and `spectec roundtrip`
 passes (every `.spectec` file parses and prints back byte for byte): the text's half of the bijection.
 Then the data's half: every `.spectec` file in `spec/spectec/` is printed back byte for byte from `lean/Ecma/Gen`
@@ -30,6 +30,9 @@ import sys
 import threading
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_wasm
 
 ROOT = Path(__file__).resolve().parent.parent
 SECONDS = 5.0
@@ -88,14 +91,21 @@ FORBIDDEN = re.compile(
 
 
 def spec_is_plain() -> list[str]:
-    """The lines of lean/Ecma (outside Gen/) with a theorem, a tactic, or a partial or unsafe definition."""
+    """The lines of lean/Ecma (outside Gen/) with a theorem, a tactic, a partial or unsafe definition, or an
+    import outside Ecma/Unicode; plus lean/Tools importing anything from Ecma/Unicode/Engine/Debugger/Typecheck."""
     bad = []
+    bad_ecma_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|Typecheck|Tools)\b")
+    bad_tools_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|Typecheck)\b")
     for f in sorted((ROOT / "lean/Ecma").rglob("*.lean")):
-        if "Gen" in f.parts:
-            continue
         for n, line in enumerate(f.read_text().splitlines(), 1):
-            if FORBIDDEN.search(line) and not line.lstrip().startswith(("--", "/--")):
+            if bad_ecma_imp.search(line):
+                bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
+            elif "Gen" not in f.parts and FORBIDDEN.search(line) and not line.lstrip().startswith(("--", "/--")):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: {line.strip()[:100]}")
+    for f in sorted((ROOT / "lean/Tools").rglob("*.lean")):
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            if bad_tools_imp.search(line):
+                bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
     return bad
 
 
@@ -166,13 +176,12 @@ def ids_consistent() -> list[str]:
 
 
 def ids_regenerated() -> tuple[list[str], str]:
-    """Regenerating (`target/release/spectec`, if current) writes `lean/Ecma/Gen`, `lean/Ecma/Grammar/Gen`,
+    """Regenerating (`.lake/build/bin/spectec`, if current) writes `lean/Ecma/Gen`, `lean/Ecma/Grammar/Gen`,
     and `tests/parser/grammar_index.txt` byte-for-byte as they are, and `spectec roundtrip` passes."""
-    spectec = ROOT / "target/release/spectec"
+    spectec = ROOT / ".lake/build/bin/spectec"
     spec_dir = ROOT / "spec/spectec"
-    srcs = list((ROOT / "crates/spectec/src").rglob("*.rs")) + [ROOT / "crates/spectec/Cargo.toml"]
-    if not spectec.exists() or any(f.stat().st_mtime > spectec.stat().st_mtime for f in srcs):
-        return [], "skipped: target/release/spectec is missing or older than its sources (cargo build --release)"
+    if not build_wasm.exe_current(spectec, "Tools.SpecTec.Main"):
+        return [], "skipped: .lake/build/bin/spectec is missing or older than its sources (lake build spectec)"
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         tdir = Path(tmp)
@@ -207,15 +216,10 @@ def ids_regenerated() -> tuple[list[str], str]:
 
 
 def html_bijection() -> tuple[list[str], str]:
-    """If target/release/spectec-html is built and current, verify spec/spectec + spec/html <-> spec.html."""
-    bin_path = ROOT / "target/release/spectec-html"
-    srcs = (
-        list((ROOT / "crates/spectec-html/src").rglob("*.rs"))
-        + list((ROOT / "crates/spectec/src").rglob("*.rs"))
-        + [ROOT / "crates/spectec-html/Cargo.toml"]
-    )
-    if not bin_path.exists() or any(f.stat().st_mtime > bin_path.stat().st_mtime for f in srcs):
-        return [], "skipped: target/release/spectec-html is missing or older than its sources (cargo build --release)"
+    """If .lake/build/bin/spectec-html is built and current, verify spec/spectec + spec/html <-> spec.html."""
+    bin_path = ROOT / ".lake/build/bin/spectec-html"
+    if not build_wasm.exe_current(bin_path, "Tools.SpecTecHtml.Main"):
+        return [], "skipped: .lake/build/bin/spectec-html is missing or older than its sources (lake build spectec-html)"
     r = subprocess.run([sys.executable, str(ROOT / "scripts/html_bijection.py"), "--bin", str(bin_path)], capture_output=True, text=True)
     if r.returncode != 0:
         detail = " | ".join((r.stderr.strip() or r.stdout.strip()).splitlines()[-3:])

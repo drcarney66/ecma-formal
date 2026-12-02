@@ -16,9 +16,13 @@ Four Lean libraries under `lean/`, each depending only on those above it:
 | `Debugger` | the spec-step debugger over the engine |
 
 Outside them, `lean/SpecPrint.lean` is `ecma-print` (imports only `Ecma`, printing the specification's data back as
-its SpecTec source; `scripts/bijection.py` compares it byte for byte with `spec/spectec/**/*.spectec`) and
+its SpecTec source; `scripts/bijection.py` compares it byte for byte with `spec/spectec/**/*.spectec`),
 `lean/Typecheck` is `ecma-typecheck` (imports only `Ecma`, statically typechecking all specification algorithms, SDO
-rows, early-error rules, and tables).
+rows, early-error rules, and tables), and `lean/Tools/` holds three standalone tool libraries with no imports from the
+specification or engine: `Tools/SpecTec` (`spectec`: the SpecTec parser, roundtripper, prose renderer, and Lean
+generator for `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`), `Tools/SpecTecHtml` (`spectec-html`: bidirectional
+SpecTec ↔ `spec.html` algorithm & grammar printer/checker), and `Tools/Test262Runner` (`test262-runner`: test262 on
+`ecma-run`).
 
 Every generated file is in a `Gen/` directory and is never edited by hand. `Ecma` holds definitions and stated
 laws only: no theorems, tactics, or `partial` or `unsafe` definitions (`scripts/quick_check.py` checks).
@@ -59,9 +63,7 @@ Outside `lean/`:
 |---|---|
 | `external/ecma262`, `external/test262` | the pinned specification and its tests (submodules) |
 | `spec/spectec` | the formal ECMA SpecTec specification (`00..10-*.spectec`, `clauses/*.spectec`, and English-prose `prose/*.spectec`) |
-| `crates/spectec` | the SpecTec parser, roundtripper, prose renderer, and Lean generator (`lean/Ecma/Gen`, including `Prose*.lean`, and `lean/Ecma/Grammar/Gen`) |
-| `crates/spectec-html`, `spec/html` | bidirectional SpecTec ↔ `spec.html` algorithm & grammar printer/checker and name-keyed prose/layout metadata |
-| `crates/test262-runner` | test262 on `ecma-run` (`scripts/test262.py` drives it) |
+| `spec/html` | name-keyed prose/layout metadata for `spectec-html`'s bidirectional SpecTec ↔ `spec.html` check |
 | `scripts` | the generators' drivers, the wasm and site builds, tests |
 | `tools/dbg` | the debugger's page, Worker host and UI |
 | `site` | the landing pages |
@@ -69,7 +71,7 @@ Outside `lean/`:
 
 ## Tools
 
-Everything comes from the flake: Lean 4.35.0 (with Lake), Rust, Python, node; the `wasm` shell adds
+Everything comes from the flake: Lean 4.35.0 (with Lake), Python, node; the `wasm` shell adds
 emscripten and the Lean runtime as wasm64 archives. Make each profile once, and again after
 `flake.nix` changes:
 
@@ -79,8 +81,7 @@ emscripten and the Lean runtime as wasm64 archives. Make each profile once, and 
 Then run commands in a profile (`D=~/.local/state/ecma-formal/devshell`):
 
     nix develop $D -c python3 scripts/generate.py   # all gitignored Gen/ modules and parser index
-    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print, ecma-typecheck (.lake/build/bin)
-    nix develop $D -c cargo test                    # the crates
+    nix develop $D -c lake build                    # ecma-dbg, ecma-run, ecma-bundle, ecma-print, ecma-typecheck, spectec, spectec-html, test262-runner (.lake/build/bin)
     nix develop $D-wasm -c python3 scripts/build_site.py    # dist/: the site, with the debugger's Worker build
 
 After cloning: `git submodule update --init --depth 1 external/ecma262 external/test262`.
@@ -93,11 +94,11 @@ Every `Gen/` directory under `lean/` and `tests/parser/grammar_index.txt` are gi
 
 Under the hood this runs (skipping unchanged outputs so `lake build` stays incremental):
 
-    nix develop $D -c cargo build --release --bin spectec
+    nix develop $D -c lake build spectec
     nix develop $D -c python3 scripts/unicode_properties.py
     nix develop $D -c python3 scripts/unicode_data.py
     nix develop $D -c python3 scripts/ecma_unicode_properties.py
-    nix develop $D -c ./target/release/spectec --spec-dir=spec/spectec \
+    nix develop $D -c ./.lake/build/bin/spectec --spec-dir=spec/spectec \
         emit --lean-dir=lean --grammar-index=tests/parser/grammar_index.txt
 
 The Unicode extractor, the quick check, the laws' quotations and the site read *the text* (`scripts/spec_text.py`):
@@ -117,7 +118,7 @@ symbolic constants in `lean/Ecma/Gen/Known.lean`, keeping diffs localized to the
 
 runs `ecma-print` (`lean/SpecPrint.lean`), which prints every value of `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`
 back into SpecTec DSL and compares every file in `spec/spectec/**/*.spectec` byte for byte. The other half —
-confirming that `spec/spectec/` parses and prints back cleanly without loss — is `./target/release/spectec
+confirming that `spec/spectec/` parses and prints back cleanly without loss — is `./.lake/build/bin/spectec
 --spec-dir=spec/spectec roundtrip`, and rendering back to prose is `spectec prose --clause=<secId>`. The quick check
 runs both halves.
 
@@ -125,7 +126,7 @@ To map `spec/spectec/`'s algorithms, SDO equations, Early Errors, grammar keys, 
 byte for byte via the name-keyed sidecar tables under `spec/html/` (`spectec-html`):
 
     nix develop $D -c python3 scripts/html_bijection.py [--spec PATH]
-    nix develop $D -c ./target/release/spectec-html render-spec --out=OUT.html
+    nix develop $D -c ./.lake/build/bin/spectec-html render-spec --out=OUT.html
 
 ## Tests
 
@@ -134,7 +135,7 @@ byte for byte via the name-keyed sidecar tables under `spec/html/` (`spectec-htm
 runs `tests/quick/*.js` on `ecma-run`, each within 5 s and 1 GiB, and compares its result and the steps it
 entered with `tests/quick/*.expected` (`--update` rewrites them), then checks that `lean/Ecma` is plain, that the
 generated name arrays are alphabetically sorted and unique, that regenerating writes the data as it is and `spectec roundtrip` passes (with
-`target/release/spectec` built and current), the bijection (`scripts/bijection.py`: it fails if `ecma-print` is not built),
+`.lake/build/bin/spectec` built and current), the bijection (`scripts/bijection.py`: it fails if `ecma-print` is not built),
 the laws' quotations, and last runs the cases of `tests/run` that use the driver's options (a `// module:` or
 `// args:` header) against their own expectations. Run it after every change; with `--all-run-tests` it runs all of
 `tests/run`, which is due before a commit that changes the engine, the host or a case:

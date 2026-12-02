@@ -514,7 +514,7 @@ def page(rec: dict, gallery: dict | None, builds: list[dict]) -> dict:
         '<li><strong>The text.</strong> <code>scripts/spec_text.py</code> makes the text every generator, check and page '
         'reads: ECMA-262 with the proposals of <code>spec/proposals.txt</code> applied, remade whenever an input '
         'changes.</li>'
-        '<li><strong>SpecTec.</strong> <code>crates/spectec-html</code> translates new or changed algorithms, '
+        '<li><strong>SpecTec.</strong> <code>lean/Tools/SpecTecHtml</code> (<code>spectec-html</code>) translates new or changed algorithms, '
         'grammar rules, tables and early errors into <code>spec/spectec/</code> and checks the round-trip back to '
         'the merged <code>spec.html</code>.</li>'
         '<li><strong>Regenerate.</strong> <code>python3 scripts/generate.py</code> runs <code>spectec emit</code> '
@@ -584,7 +584,7 @@ def page(rec: dict, gallery: dict | None, builds: list[dict]) -> dict:
     body.append(
         f'<h2 id="regenerated">What regenerating changed</h2>{regen_tbl}'
         '<p>Every identifier in SpecTec is symbolic (<a href="how-it-works.html#ids">How it works</a>); '
-        '<code>crates/spectec</code> derives sorted numeric indices and <code>Ecma.Known</code> constants automatically '
+        '<code>lean/Tools/SpecTec</code> derives sorted numeric indices and <code>Ecma.Known</code> constants automatically '
         'when emitting Lean, so diffs stay confined to the changed SpecTec definitions and downstream proofs continue to '
         'name the same declarations.</p>')
 

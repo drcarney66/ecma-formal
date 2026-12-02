@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   # Two dev shells:
-  #   default  Lean (lean, lake, leanc), Rust, Python, node: the native build, the generators, the site script
+  #   default  Lean (lean, lake, leanc), Python, node: the native build, the generators, the site script
   #   wasm     default, with emscripten and the Lean runtime as wasm64 archives (ECMA_WASM): the Worker build;
   #            and `chrome`, `firefox` for the debugger's browser tests
   # Make a profile of each once, and again after this file changes:
@@ -291,10 +291,6 @@
 
           common = [
             lean
-            pkgs.cargo
-            pkgs.rustc
-            pkgs.rustfmt
-            pkgs.clippy
             python
             pkgs.ruff
             node

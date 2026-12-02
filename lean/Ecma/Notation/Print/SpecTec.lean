@@ -9,7 +9,7 @@ public import Ecma.Grammar.PrintSpecTec
 /-!
 # Canonical SpecTec printers for declarations, clauses, early errors, tables, and realm
 
-Byte-for-byte structurally recursive printers matching `crates/spectec/src/print.rs`
+Byte-for-byte structurally recursive printers matching `Tools.SpecTec.Print`
 for `00-decls.spectec`, `08-early-errors.spectec`, `09-tables.spectec`,
 `10-realm.spectec`, and `clauses/*.spectec`.
 -/

@@ -8,7 +8,7 @@ public import Ecma.Gen.Known
 # Ecma syntax: ECMA-262's algorithm notation as data
 
 A concrete syntax tree of spec.html's algorithm notation (§5.2), with
-semantic node kinds. `crates/spec-gen` emits it; `Print` prints it back byte for
+semantic node kinds. `lean/Tools/SpecTec` emits it; `Print` prints it back byte for
 byte. Surface variants (`Article`, `AltForm`, …) are kept for printing and are
 ignored by the machine. Names are interned: every reference is a `Nat` into the
 declaration tables (`Decls`), except prose, string literals and attributes.

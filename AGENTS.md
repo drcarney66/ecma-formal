@@ -5,10 +5,12 @@
   `nix develop ~/.local/state/ecma-formal/devshell -c <command>` (the wasm build:
   `~/.local/state/ecma-formal/devshell-wasm`, made from `.#wasm`). A missing tool is added to
   `flake.nix`, then the profile is made again (README.md).
-- Lean builds with Lake (`lake build`, `lake build <exe>`), Rust with Cargo.
+- Lean builds with Lake (`lake build`, `lake build <exe>`).
 - Every `Gen/` directory under `lean/` is generated (`lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`:
-  `scripts/generate.py` via `crates/spectec` from `spec/spectec/`; `lean/Unicode/Gen`:
+  `scripts/generate.py` via `lean/Tools/SpecTec` from `spec/spectec/`; `lean/Unicode/Gen`:
   `scripts/unicode_*.py`; `lean/Ecma/Unicode/Gen`: `scripts/ecma_unicode_properties.py`): regenerate
   (README.md), do not edit.
-- Four libraries: `Unicode`, `Ecma` (the specification, no concrete model), `Engine` (the one concrete
-  model), `Debugger`. `Ecma` imports nothing from `Engine` or `Debugger`.
+- Four core libraries: `Unicode`, `Ecma` (the specification, no concrete model), `Engine` (the one concrete
+  model), `Debugger` — plus standalone tools under `lean/Typecheck` (`ecma-typecheck`) and
+  `lean/Tools/{SpecTec,SpecTecHtml,Test262Runner}` (`spectec`, `spectec-html`, `test262-runner`). `Ecma`
+  imports nothing from `Engine`, `Debugger`, `Typecheck`, or `Tools`.

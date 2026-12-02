@@ -7,7 +7,7 @@ Every `Gen/` directory under `lean/` (`lean/Unicode/Gen`, `lean/Ecma/Unicode/Gen
 `lean/Ecma/Grammar/Gen`, `lean/Ecma/Gen`) and `tests/parser/grammar_index.txt` are gitignored
 and produced here before `lake build`:
 
-1. Builds `target/release/spectec` if missing or older than `crates/spectec/`.
+1. Builds `.lake/build/bin/spectec` (`lake build spectec`) if missing or older than `lean/Tools/SpecTec/`.
 2. Generates `lean/Unicode/Gen/*.lean` (`unicode_properties.py`, `unicode_data.py`), cached by input stamp.
 3. Resolves `spec_text.spec_dir()` and generates `lean/Ecma/Unicode/Gen/Properties.lean` (`ecma_unicode_properties.py`).
 4. Runs `spectec --spec-dir=spec/spectec emit --lean-dir=lean --grammar-index=tests/parser/grammar_index.txt`.
@@ -25,7 +25,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import spec_text  # noqa: E402
+import build_wasm
+import spec_text
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_DIR = ROOT / "spec/spectec"
@@ -34,15 +35,10 @@ UNICODE_STAMP = ROOT / "build/unicode-gen.stamp"
 
 
 def ensure_spectec() -> Path:
-    spectec = ROOT / "target/release/spectec"
-    rs_files = [
-        *((ROOT / "crates/spectec").rglob("*.rs")),
-        ROOT / "crates/spectec/Cargo.toml",
-    ]
-    newest_src = max(f.stat().st_mtime for f in rs_files if f.exists())
-    if not spectec.exists() or spectec.stat().st_mtime < newest_src:
-        print("+ cargo build --release --bin spectec", flush=True)
-        subprocess.run(["cargo", "build", "--release", "--bin", "spectec"], cwd=ROOT, check=True)
+    spectec = ROOT / ".lake/build/bin/spectec"
+    if not build_wasm.exe_current(spectec, "Tools.SpecTec.Main", [ROOT / "lakefile.toml"]):
+        print("+ lake build spectec", flush=True)
+        subprocess.run(["lake", "build", "spectec"], cwd=ROOT, check=True)
     return spectec
 
 
