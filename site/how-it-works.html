@@ -63,7 +63,7 @@
 <path class="dg-a" d="M314,380 L230,396" marker-end="url(#ah)"/>
 </svg>
 </div>
-<figcaption id="fig1-cap"><code>spec.html</code> and structured SpecTec are checked against each other by <code>spectec-html</code> with zero byte diffs; prose SpecTec states the abstract sorts, relations and quoted laws. <code>lean/Tools/SpecTec</code> (<code>spectec</code>) compiles SpecTec into Lean, where the concrete engine is proved to implement the specification and drives both the debugger and <code>test262</code>.</figcaption>
+<figcaption id="fig1-cap"><code>spec.html</code> and structured SpecTec are checked against each other by <code>spectec-html</code> with zero byte diffs; prose SpecTec states the abstract sorts, relations and quoted laws. <code>lean/SpecTec</code> (<code>spectec</code>) compiles SpecTec into Lean, where the concrete engine is proved to implement the specification and drives both the debugger and <code>test262</code>.</figcaption>
 </figure>
 
 <h2 id="spectec">The specification in SpecTec</h2>
@@ -81,13 +81,13 @@
 <p>The specification's source, <code>spec.html</code>, is pinned at a revision of <code>tc39/ecma262</code> (with any active proposals from <code>spec/proposals.txt</code> merged by <code>scripts/spec_text.py</code>{{proposal_link}}). Three automated round-trips keep <code>spec.html</code>, SpecTec, and the downstream Lean representation locked together:</p>
 
 <ol class="steps">
-<li><strong><code>spec.html</code> ↔ SpecTec (<code>lean/Tools/SpecTecHtml</code>, <code>scripts/html_bijection.py</code>):</strong> Using four small presentation tables in <code>spec/html/</code> (English call templates, grammar attributes, clause headers, and step patches), <code>spectec-html</code> renders every SpecTec grammar block, algorithm, equation and early-error rule back into ecmarkup HTML and splices them into <code>spec.html</code> with <strong>zero byte diffs</strong>.</li>
+<li><strong><code>spec.html</code> ↔ SpecTec (<code>spectec-html check</code>, <code>lean/SpecTec/Html</code>):</strong> Using four small presentation tables in <code>spec/html/</code> (English call templates, grammar attributes, clause headers, and step patches), <code>spectec-html</code> renders every SpecTec grammar block, algorithm, equation and early-error rule back into ecmarkup HTML and splices them into <code>spec.html</code> with <strong>zero byte diffs</strong>.</li>
 <li><strong>SpecTec ↔ SpecTec (<code>spectec roundtrip</code>):</strong> Every <code>.spectec</code> file — structured and prose alike — is parsed into SpecTec's AST and pretty-printed back byte for byte.</li>
-<li><strong>SpecTec ↔ Lean (<code>spectec emit</code> &amp; <code>ecma-print</code>, <code>lean/SpecPrint</code>):</strong> <code>lean/Tools/SpecTec</code> compiles <code>spec/spectec/</code> into gitignored Lean modules, and <code>ecma-print</code> prints all {{spectec_struct_files}} structured <code>.spectec</code> files back from those compiled definitions and verifies them byte for byte.</li>
+<li><strong>SpecTec ↔ Lean (<code>spectec emit</code> &amp; <code>ecma-print</code>, <code>lean/Tools/SpecPrint</code>):</strong> <code>lean/SpecTec</code> compiles <code>spec/spectec/</code> into gitignored Lean modules, and <code>ecma-print</code> prints all {{spectec_struct_files}} structured <code>.spectec</code> files back from those compiled definitions and verifies them byte for byte.</li>
 </ol>
 
 <h3 id="ids">Symbolic names and sorted declarations</h3>
-<p>In SpecTec, everything is written by name (<code>@sec-iscallable</code>, <code>[[Call]]</code>, <code>~start+end~</code>, <code>|IdentifierName|</code>). When <code>lean/Tools/SpecTec</code> emits Lean code for the machine and proofs, it collects all declared and referenced names across each namespace in <code>spec/spectec/</code>, sorts them lexicographically (<code>0..N-1</code>), and generates symbolic constants in <code>Ecma.Known</code>. Because downstream Lean code references symbolic names rather than raw numbers, editing a clause or applying a proposal stays local to the changed SpecTec definitions.</p>
+<p>In SpecTec, everything is written by name (<code>@sec-iscallable</code>, <code>[[Call]]</code>, <code>~start+end~</code>, <code>|IdentifierName|</code>). When <code>lean/SpecTec</code> emits Lean code for the machine and proofs, it collects all declared and referenced names across each namespace in <code>spec/spectec/</code>, sorts them lexicographically (<code>0..N-1</code>), and generates symbolic constants in <code>Ecma.Known</code>. Because downstream Lean code references symbolic names rather than raw numbers, editing a clause or applying a proposal stays local to the changed SpecTec definitions.</p>
 
 <h2 id="prose">Prose concepts in SpecTec: <code>syntax</code>, <code>relation</code> and <code>laws</code></h2>
 

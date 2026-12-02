@@ -1,6 +1,6 @@
 # Lean comes from the flake's dev shell (lean-toolchain records the same version for editors).
 name = "ecma-formal"
-defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "SpecPrint", "Typecheck", "SpecTec", "SpecTecHtml", "Test262Runner"]
+defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "SpecTec", "SpecPrint", "Typecheck", "Test262Runner"]
 
 # The Unicode Character Database's tables (Unicode/Gen) and operations: no dependency on Ecma.
 [[lean_lib]]
@@ -8,7 +8,7 @@ name = "Unicode"
 srcDir = "lean"
 globs = ["Unicode.+"]
 
-# The specification: the grammars and the algorithm notation as data (Gen: generated from spec.html),
+# The specification: the grammars and the algorithm notation as data (Gen: generated from spec/spectec/),
 # the abstract model and its laws, the host's laws, and the step semantics. No concrete model.
 [[lean_lib]]
 name = "Ecma"
@@ -45,49 +45,43 @@ name = "ecma-dbg"
 srcDir = "lean"
 root = "Debugger.Main"
 
-# SpecTec <-> Lean bijection verifier and printer over Ecma: imports only Ecma.
+# Standalone SpecTec compiler and spec.html bijection (imports nothing from Unicode/Ecma/Engine/Debugger).
+[[lean_lib]]
+name = "SpecTec"
+srcDir = "lean"
+globs = ["SpecTec.+"]
+
+[[lean_exe]]
+name = "spectec"
+srcDir = "lean"
+root = "SpecTec.Main"
+
+[[lean_exe]]
+name = "spectec-html"
+srcDir = "lean"
+root = "SpecTec.Html.Main"
+
+# SpecTec <-> Lean bijection and sorted-ID verifier over Ecma: imports only Ecma.
 [[lean_lib]]
 name = "SpecPrint"
 srcDir = "lean"
-globs = ["SpecPrint.+"]
+globs = ["Tools.SpecPrint.+"]
 
 [[lean_exe]]
 name = "ecma-print"
 srcDir = "lean"
-root = "SpecPrint.Main"
+root = "Tools.SpecPrint.Main"
 
 # Static flow-sensitive type and invariant checker over Ecma: imports only Ecma.
 [[lean_lib]]
 name = "Typecheck"
 srcDir = "lean"
-globs = ["Typecheck.+"]
+globs = ["Tools.Typecheck.+"]
 
 [[lean_exe]]
 name = "ecma-typecheck"
 srcDir = "lean"
-root = "Typecheck.Main"
-
-# Standalone SpecTec parser, printer, prose renderer, and Lean generator (imports nothing from Ecma).
-[[lean_lib]]
-name = "SpecTec"
-srcDir = "lean"
-globs = ["Tools.SpecTec.+"]
-
-[[lean_exe]]
-name = "spectec"
-srcDir = "lean"
-root = "Tools.SpecTec.Main"
-
-# Bidirectional SpecTec <-> spec.html bijection and renderer (imports only Tools.SpecTec).
-[[lean_lib]]
-name = "SpecTecHtml"
-srcDir = "lean"
-globs = ["Tools.SpecTecHtml.+"]
-
-[[lean_exe]]
-name = "spectec-html"
-srcDir = "lean"
-root = "Tools.SpecTecHtml.Main"
+root = "Tools.Typecheck.Main"
 
 # test262 runner on ecma-run (imports nothing from Ecma/Engine).
 [[lean_lib]]

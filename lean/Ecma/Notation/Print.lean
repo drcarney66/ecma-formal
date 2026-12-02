@@ -9,7 +9,7 @@ Each constructor prints as words and sub-terms (`P`), joined by the canonical
 spacing rules (`join`); a step's nested steps, bullets and verbatim
 continuation lines follow its line, laid out by depth. `alg` prints an algorithm's
 `emu-alg` body and `row` an SDO row's, while `Print.SpecTec` prints the SpecTec
-representation verified byte for byte by `ecma-print` (`lean/SpecPrint`).
+representation verified byte for byte by `ecma-print` (`lean/Tools/SpecPrint`).
 -/
 
 @[expose] public section

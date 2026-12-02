@@ -10,7 +10,7 @@ public import Ecma.Grammar.Core
 `Block.printExact` prints a definition block as spec.html writes it between its tags
 (grammarkdown, ECMA-262 §5.1.6): its rules at their indentation, the characters spec.html
 writes by reference written so, while `Grammar.PrintSpecTec` prints the SpecTec representation
-verified byte for byte by `ecma-print` (`lean/SpecPrint`).
+verified byte for byte by `ecma-print` (`lean/Tools/SpecPrint`).
 -/
 
 namespace Ecma.Grammar

@@ -5,21 +5,21 @@
 
 Each tests/quick/NAME.js runs with JS_TRACE_STEPS=1. Its result line, printed lines, exit status, the digest
 of the steps it entered (each trace line's section and step number, not its text) and the cells its store
-ends with (the store only grows, so this is what it allocated) must be tests/quick/NAME.expected; `--update` rewrites those. A run over SECONDS of wall clock or MEGABYTES of resident
-memory is killed and fails. Then lean/Ecma (outside Gen/) is checked to hold no theorem, tactic, or partial or
-unsafe definition: the specification is definitions and stated laws only. Then every generated id namespace
-in lean/Ecma/Gen/Decls.lean, lean/Ecma/Grammar/Gen (NT, Param, Gen.prodIds), lean/Ecma/Gen/Tables.lean, and
-tests/parser/grammar_index.txt is checked to be sorted alphabetically and unique;
-and, with a current .lake/build/bin/spectec, regenerating from `spec/spectec/` writes the same
-lean/Ecma/Gen, lean/Ecma/Grammar/Gen, and tests/parser/grammar_index.txt byte for byte, and `spectec roundtrip`
-passes (every `.spectec` file parses and prints back byte for byte): the text's half of the bijection.
-Then the data's half: every `.spectec` file in `spec/spectec/` is printed back byte for byte from `lean/Ecma/Gen`
-and `lean/Ecma/Grammar/Gen` and verified against disk by `ecma-print` (`lean/SpecPrint`). Then every law's quotation is checked against
-the specification (`scripts/law_quotes.py`).
-Last, the end-to-end cases of tests/run that use the driver's options (a `// module:` or `// args:` header,
-about 90 of them) are run against their own expectations (`scripts/js_run_test.py --driver-cases --jobs 3`,
-about 15 s); `--all-run-tests` runs all of tests/run instead (about a minute at `--jobs 3`). A case with a
-`// needs:` header is reported as not run and does not fail the check.
+ends with (the store only grows, so this is what it allocated) must be tests/quick/NAME.expected; `--update`
+rewrites those. A run over SECONDS of wall clock or MEGABYTES of resident memory is killed and fails.
+Then lean/Ecma (outside Gen/) is checked to hold no theorem, tactic, or partial or unsafe definition, and
+library boundaries (`Ecma`, `SpecTec`, `Tools`) are verified.
+Then, with a current `.lake/build/bin/spectec`, regenerating from `spec/spectec/` writes the same
+`lean/Ecma/Gen`, `lean/Ecma/Grammar/Gen`, and `tests/parser/grammar_index.txt` byte for byte, and
+`spectec roundtrip` passes (the text's half of the bijection).
+Then the data's half: `ecma-print` (`lean/Tools/SpecPrint`) verifies that every generated id table in
+`Ecma.Gen` and `Ecma.Grammar.Gen` is strictly sorted, unique, and matches `tests/parser/grammar_index.txt`,
+and prints every structured `.spectec` file back byte for byte against disk.
+Then `spectec-html check` (`lean/SpecTec/Html`) verifies the bidirectional `spec.html` ↔ SpecTec splice
+byte for byte, and `scripts/law_quotes.py` checks every law's quotation against `spec.html`.
+Last, the end-to-end cases of tests/run that use the driver's options (a `// module:` or `// args:` header)
+are run against their own expectations (`scripts/js_run_test.py --driver-cases --jobs 3`); `--all-run-tests`
+runs all of tests/run instead.
 """
 
 import argparse
@@ -27,12 +27,14 @@ import hashlib
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_wasm
+import spec_text
 
 ROOT = Path(__file__).resolve().parent.parent
 SECONDS = 5.0
@@ -91,20 +93,26 @@ FORBIDDEN = re.compile(
 
 
 def spec_is_plain() -> list[str]:
-    """The lines of lean/Ecma (outside Gen/) with a theorem, a tactic, a partial or unsafe definition, or an
-    import outside Ecma/Unicode; plus lean/Tools importing anything from Ecma/Unicode/Engine/Debugger/Typecheck."""
+    """Check `lean/Ecma` purity and library import boundaries across `Ecma`, `SpecTec`, and `Tools`."""
     bad = []
-    bad_ecma_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|SpecPrint|Typecheck|Tools)\b")
-    bad_tools_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|Typecheck)\b")
+    bad_ecma_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|SpecTec|Tools)\b")
+    bad_spectec_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|Tools)\b")
+    bad_ecma_tools_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|SpecTec)\b")
+    bad_runner_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|SpecTec|Tools\.(?!Test262Runner\b))")
     for f in sorted((ROOT / "lean/Ecma").rglob("*.lean")):
         for n, line in enumerate(f.read_text().splitlines(), 1):
             if bad_ecma_imp.search(line):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
             elif "Gen" not in f.parts and FORBIDDEN.search(line) and not line.lstrip().startswith(("--", "/--")):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: {line.strip()[:100]}")
-    for f in sorted((ROOT / "lean/Tools").rglob("*.lean")):
+    for f in sorted((ROOT / "lean/SpecTec").rglob("*.lean")):
         for n, line in enumerate(f.read_text().splitlines(), 1):
-            if bad_tools_imp.search(line):
+            if bad_spectec_imp.search(line):
+                bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
+    for f in sorted((ROOT / "lean/Tools").rglob("*.lean")):
+        pat = bad_runner_imp if "Test262Runner" in f.parts else bad_ecma_tools_imp
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            if pat.search(line):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
     return bad
 
@@ -122,67 +130,13 @@ def no_native_decide() -> list[str]:
     return bad
 
 
-DECL_ARRS = ("clauses", "sdos", "methods", "fields", "enums", "prims", "sorts", "nts", "params", "prods")
-
-
-def lean_names(text: str, arr: str) -> list[str]:
-    """The strings of `def ARR : … := #[ … ]` or `[ … ]` in `text`."""
-    m = re.search(rf"def {arr} : [^\n]*:=\s*(.*?)(?:\n\n|\Z)", text, re.S)
-    return [re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t"}.get(e.group(1), e.group(1)), x) for x in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))] if m else []
-
-
-def check_sorted_unique(label: str, names: list[str]) -> list[str]:
-    if not names:
-        return [f"{label}: empty"]
-    for i in range(len(names) - 1):
-        if not (names[i] < names[i + 1]):
-            return [f"{label}[{i}..{i+1}] not strictly sorted: {names[i]!r}, {names[i+1]!r}"]
-    return []
-
-
-def ids_consistent() -> list[str]:
-    """Every generated id table in `Ecma.Gen.Decls`, `Ecma.Gen.Tables`, `Ecma.Grammar.NT`, `Param`,
-    `tests/parser/grammar_index.txt`, and `Gen.prodIds` is sorted alphabetically, unique, and mutually consistent."""
-    decls = (ROOT / "lean/Ecma/Gen/Decls.lean").read_text()
-    sym = (ROOT / "lean/Ecma/Grammar/Gen/Symbols.lean").read_text()
-    tbls = (ROOT / "lean/Ecma/Gen/Tables.lean").read_text()
-    bad = []
-    arrs: dict[str, list[str]] = {}
-    for arr in DECL_ARRS:
-        names = lean_names(decls, arr)
-        arrs[arr] = names
-        bad += check_sorted_unique(f"Ecma.Gen.{arr}", names)
-    for ind, arr in (("NT", "nts"), ("Param", "params")):
-        m = re.search(rf"inductive {ind} where\n(.*?)\n  deriving", sym, re.S)
-        ctors = [l.strip()[2:] for l in m.group(1).splitlines()] if m else []
-        if ctors != arrs[arr]:
-            bad.append(f"Ecma.Grammar.{ind}'s constructors do not match Ecma.Gen.{arr}")
-        if lean_names(sym, f"{ind}.names") != arrs[arr]:
-            bad.append(f"Ecma.Grammar.{ind}.names does not match Ecma.Gen.{arr}")
-    prods = arrs["prods"]
-    index = [l.split(" ", 2)[1:] for l in (ROOT / "tests/parser/grammar_index.txt").read_text().splitlines() if l.startswith("prod ")]
-    for i_s, k in index:
-        i = int(i_s)
-        if i < 0 or i >= len(prods) or prods[i] != k:
-            bad.append(f"tests/parser/grammar_index.txt: prod {i} {k}, but Ecma.Gen.prods has {prods[i] if 0 <= i < len(prods) else 'OOB'}")
-            break
-    idx = (ROOT / "lean/Ecma/Grammar/Gen/Index.lean").read_text()
-    m = re.search(r"def Gen\.prodIds : List \(Nat × Nat\) :=\s*\[(.*?)\]\n", idx, re.S)
-    runs = [int(a) + k for a, n in re.findall(r"\((\d+), (\d+)\)", m.group(1)) for k in range(int(n))] if m else []
-    if runs != [int(i) for i, _ in index]:
-        bad.append("lean/Ecma/Grammar/Gen/Index.lean: Gen.prodIds is not tests/parser/grammar_index.txt's ids in its order")
-    bad += check_sorted_unique("Ecma.Gen.tableNames", lean_names(tbls, "tableNames"))
-    return bad[:20]
-
-
 def ids_regenerated() -> tuple[list[str], str]:
     """Regenerating (`.lake/build/bin/spectec`, if current) writes `lean/Ecma/Gen`, `lean/Ecma/Grammar/Gen`,
     and `tests/parser/grammar_index.txt` byte-for-byte as they are, and `spectec roundtrip` passes."""
     spectec = ROOT / ".lake/build/bin/spectec"
     spec_dir = ROOT / "spec/spectec"
-    if not build_wasm.exe_current(spectec, "Tools.SpecTec.Main"):
+    if not build_wasm.exe_current(spectec, "SpecTec.Main"):
         return [], "skipped: .lake/build/bin/spectec is missing or older than its sources (lake build spectec)"
-    import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         tdir = Path(tmp)
         lean_out = tdir / "lean"
@@ -218,20 +172,32 @@ def ids_regenerated() -> tuple[list[str], str]:
 def html_bijection() -> tuple[list[str], str]:
     """If .lake/build/bin/spectec-html is built and current, verify spec/spectec + spec/html <-> spec.html."""
     bin_path = ROOT / ".lake/build/bin/spectec-html"
-    if not build_wasm.exe_current(bin_path, "Tools.SpecTecHtml.Main"):
+    if not build_wasm.exe_current(bin_path, "SpecTec.Html.Main"):
         return [], "skipped: .lake/build/bin/spectec-html is missing or older than its sources (lake build spectec-html)"
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/html_bijection.py"), "--bin", str(bin_path)], capture_output=True, text=True)
+    html_path = spec_text.resolve(None)
+    r = subprocess.run(
+        [
+            str(bin_path),
+            f"--spec-dir={ROOT / 'spec/spectec'}",
+            f"--meta-dir={ROOT / 'spec/html'}",
+            f"--spec={html_path}",
+            "check",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    out = (r.stdout + r.stderr).strip()
     if r.returncode != 0:
-        detail = " | ".join((r.stderr.strip() or r.stdout.strip()).splitlines()[-3:])
+        detail = " | ".join(out.splitlines()[-3:])
         return [f"html bijection failed: {detail}"], "spec/html"
-    tail = (r.stdout.strip().splitlines() or ["ok"])[-1]
+    tail = (out.splitlines() or ["ok"])[-1]
     return [], tail
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", default=str(ROOT / ".lake/build/bin/ecma-run"))
-    ap.add_argument("--print", default=str(ROOT / ".lake/build/bin/ecma-print"), help="ecma-print bijection checker")
+    ap.add_argument("--print", default=str(ROOT / ".lake/build/bin/ecma-print"), help="ecma-print ID and bijection checker")
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--all-run-tests", action="store_true", help="run all of tests/run, not only the driver's cases")
     ap.add_argument("rest", nargs="*", help="options passed to ecma-run")
@@ -259,21 +225,21 @@ def main() -> int:
         print(line)
     if pc.returncode != 0 and not any(l.startswith("FAIL") for l in (pc.stdout + pc.stderr).splitlines()):
         print(f"FAIL pins check exited {pc.returncode}")
-    ids = ids_consistent()
-    for line in ids:
-        print("FAIL ids:", line)
-    print(f"{'FAIL' if ids else 'ok  '} lean/Ecma/Gen and lean/Ecma/Grammar/Gen have sorted unique ids matching grammar_index.txt")
     regen, how = ids_regenerated()
     for line in regen:
         print("FAIL ids:", line)
     print(f"{'FAIL' if regen else 'ok  '} regenerating writes the generated modules as they are ({how})")
-    ids += regen
     t0 = time.monotonic()
-    b = subprocess.run([a.print, f"--spec-dir={ROOT / 'spec/spectec'}"], capture_output=True, text=True)
-    for line in (b.stdout + b.stderr).splitlines():
-        if line.startswith(("FAIL", "  ", "...")):
+    b = subprocess.run(
+        [a.print, f"--spec-dir={ROOT / 'spec/spectec'}", f"--grammar-index={ROOT / 'tests/parser/grammar_index.txt'}"],
+        capture_output=True,
+        text=True,
+    )
+    b_lines = (b.stdout + b.stderr).splitlines()
+    for line in b_lines[:-1]:
+        if line.startswith(("ok", "FAIL", "  ", "...")):
             print(line)
-    tail = (b.stdout.strip() or b.stderr.strip() or "no output").splitlines()[-1]
+    tail = (b_lines or ["no output"])[-1]
     print(f"{'' if tail.startswith(('ok', 'FAIL')) else 'FAIL '}{tail} ({time.monotonic() - t0:.1f} s)")
     hb_bad, hb_msg = html_bijection()
     for line in hb_bad:
@@ -288,7 +254,7 @@ def main() -> int:
             print(line)
     tail = rt.stdout.rstrip().splitlines()[-1:] or ["no output"]
     print(f"{'FAIL' if rt.returncode else 'ok  '} tests/run{'' if a.all_run_tests else ' (the driver cases)'}: {tail[0]}")
-    return 1 if bad or plain or no_nd or pc.returncode or ids or b.returncode or hb_bad or q.returncode or rt.returncode else 0
+    return 1 if bad or plain or no_nd or pc.returncode or regen or b.returncode or hb_bad or q.returncode or rt.returncode else 0
 
 
 if __name__ == "__main__":
