@@ -99,6 +99,7 @@ def spec_is_plain() -> list[str]:
     bad_spectec_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|Tools)\b")
     bad_ecma_tools_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|SpecTec)\b")
     bad_runner_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|SpecTec|Tools\.(?!Test262Runner\b))")
+    bad_wasmemit_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|SpecTec|Tools\.(?!WasmEmit\b))")
     for f in sorted((ROOT / "lean/Ecma").rglob("*.lean")):
         for n, line in enumerate(f.read_text().splitlines(), 1):
             if bad_ecma_imp.search(line):
@@ -110,7 +111,13 @@ def spec_is_plain() -> list[str]:
             if bad_spectec_imp.search(line):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")
     for f in sorted((ROOT / "lean/Tools").rglob("*.lean")):
-        pat = bad_runner_imp if "Test262Runner" in f.parts else bad_ecma_tools_imp
+        pat = (
+            bad_runner_imp
+            if "Test262Runner" in f.parts
+            else bad_wasmemit_imp
+            if "WasmEmit" in f.parts
+            else bad_ecma_tools_imp
+        )
         for n, line in enumerate(f.read_text().splitlines(), 1):
             if pat.search(line):
                 bad.append(f"{f.relative_to(ROOT)}:{n}: forbidden import: {line.strip()[:100]}")

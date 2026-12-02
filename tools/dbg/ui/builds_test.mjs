@@ -128,17 +128,17 @@ check("summary", summary(g.examples[0].builds.spec) === "pauses at OrdinaryGet 1
 const full = { WebAssembly, Worker: function () {}, SharedArrayBuffer, Atomics, isSecureContext: true };
 check("node has all of it", same(missing(full), []), missing(full));
 check("no WebAssembly", same(missing({ ...full, WebAssembly: undefined }), ["WebAssembly"]), "");
-const noMem64 = { validate: (b) => b !== MODULES.MEMORY64 && WebAssembly.validate(b) };
-check("no Memory64", same(missing({ ...full, WebAssembly: noMem64 }), ["WebAssembly's 64-bit memory (Memory64)"]), missing({ ...full, WebAssembly: noMem64 }));
+const noTailCall = { validate: (b) => b !== MODULES.TAIL_CALL && WebAssembly.validate(b) };
+check("no tail calls", same(missing({ ...full, WebAssembly: noTailCall }), ["WebAssembly tail calls"]), missing({ ...full, WebAssembly: noTailCall }));
 check("no workers, no Atomics.wait", missing({ ...full, Worker: undefined, Atomics: {} }).length === 2, missing({ ...full, Worker: undefined, Atomics: {} }));
 for (const [k, b] of Object.entries(MODULES)) check(`the ${k} probe is valid wasm`, WebAssembly.validate(b), k);
-const broken = new Uint8Array(MODULES.MEMORY64);
-broken[broken.length - 2] = 0x08;
+const broken = new Uint8Array(MODULES.TAIL_CALL);
+broken[broken.length - 2] = 0x7f;
 check("a malformed probe is not", !WebAssembly.validate(broken), "");
 
 // Lazy WASM loading: zero compilation until ensureLoaded()/session(), then cached.
 let compiles = 0;
-const fakeMod = await WebAssembly.compile(MODULES.MEMORY64);
+const fakeMod = await WebAssembly.compile(MODULES.TAIL_CALL);
 const lazy = DbgClient.lazy("https://example.invalid/ecma-dbg-web-prop.wasm", {
   compile: async () => {
     compiles++;

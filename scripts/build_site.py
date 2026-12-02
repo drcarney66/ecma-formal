@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """dist/: the whole site, the debugger with it, in one command.
 
-    nix develop ~/.local/state/ecma-formal/devshell-wasm -c python3 scripts/build_site.py \\
-        [--out dist] [--no-wasm] [-j N] [--build NAME=PATH[,ARG...]]... [--stale-ok] \\
+    nix develop ~/.local/state/ecma-formal/devshell -c python3 scripts/build_site.py \\
+        [--out dist] [--no-wasm] [--build NAME=PATH[,ARG...]]... [--stale-ok] \\
         [--test262-record RECORD]
 
-Run in the flake's wasm shell. It runs no Lean build: the Lean build's products in .lake/build must be there
-and of the sources as they are (`lake build ecma-run ecma-dbg ecma-bundle`); if one is missing or of another
-source, it stops and says so (--stale-ok goes on, says so, and the site's VERSION says so too). Then:
+Run in the flake's dev shell. It runs no Lean build: the Lean build's products in .lake/build must be there
+and of the sources as they are (`lake build ecma-run ecma-dbg ecma-bundle wasm-emit`); if one is missing or of
+another source, it stops and says so (--stale-ok goes on, says so, and the site's VERSION says so too). Then:
 
 1. build/examples.json: the examples (tools/dbg/gallery.json, scripts/dbg_gallery.py).
-2. build/web/ecma-dbg-web.{mjs,wasm}: the debugger's WebAssembly build (scripts/build_wasm.py; emcc over the
-   Lean build's C, incremental). --no-wasm reuses build/web as it is.
+2. build/web/ecma-dbg-web.{mjs,wasm}: the debugger's WebAssembly build (scripts/build_wasm.py; wasm-emit over
+   Lake's .oleans). --no-wasm reuses build/web as it is.
 3. build/builds.json: the debugger's builds, tools/dbg/builds.json's and one more for each --build: NAME's
    WebAssembly build at PATH (NAME.wasm with its .mjs beside it, built elsewhere, from another branch, by
    build_wasm.py), with its launch arguments ARG...; a known NAME has its label (BUILDS), another is labelled
@@ -57,7 +57,12 @@ BIN = ROOT / ".lake/build/bin"
 DBG = ROOT / "tools/dbg"
 EXAMPLES = ROOT / "docs/spec-issues/examples"
 # The Lean executables the site needs, by their roots (lakefile.toml).
-EXES = {"ecma-run": "Engine.Cli.Main", "ecma-dbg": "Debugger.Main", "ecma-bundle": "Engine.Cli.Bundle"}
+EXES = {
+    "ecma-run": "Engine.Cli.Main",
+    "ecma-dbg": "Debugger.Main",
+    "ecma-bundle": "Engine.Cli.Bundle",
+    "wasm-emit": "Tools.WasmEmit.Main",
+}
 # The debugger's files a page loads (tools/dbg), and ui/'s but its node tests and the page served alone.
 PAGE = ["client.mjs", "engine-worker.mjs", "ring.mjs", "coi-serviceworker.js", "coi-serviceworker.LICENSE"]
 # Builds named by --build whose label is known.
@@ -103,9 +108,9 @@ def lean_products() -> list[str]:
             bad.append(f"{exe}: {len(stale)} of {len(mods)} modules not built from their source as it is "
                        f"({', '.join(stale[:4])}{', ...' if len(stale) > 4 else ''})")
             continue
-        newest = max((build_wasm.IR / (m.replace(".", "/") + ".c")).stat().st_mtime for m in mods)
+        newest = max((build_wasm.LIB / (m.replace(".", "/") + ".olean")).stat().st_mtime for m in mods)
         if b.stat().st_mtime < newest:
-            bad.append(f"{exe} is older than its modules' C")
+            bad.append(f"{exe} is older than its modules' .oleans")
     return bad
 
 
@@ -163,7 +168,7 @@ def main() -> int:
     bad = lean_products()
     if bad:
         msg = "build_site.py: the Lean build's products are missing or stale:\n  " + "\n  ".join(bad)
-        msg += "\n(run `lake build ecma-run ecma-dbg ecma-bundle` in the dev shell first; this script runs no Lean build)"
+        msg += "\n(run `lake build ecma-run ecma-dbg ecma-bundle wasm-emit` in the dev shell first; this script runs no Lean build)"
         if not a.stale_ok:
             sys.exit(msg)
         print(f"warning: {msg}\ngoing on (--stale-ok)", file=sys.stderr)
