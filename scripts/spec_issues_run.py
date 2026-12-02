@@ -3,12 +3,11 @@
 model, and write docs/spec-issues/examples/RESULTS.md.
 
 The engines are V8 (`node`), SpiderMonkey (`js140`) and JavaScriptCore
-(`bun`), from the flake's engines dev shell; the model is the repository's
-`.lake/build/bin/ecma-run` (build it first: `lake build ecma-run`), which runs
-Scripts only, on its fixed host. From the repository root:
+(`bun`), and the model is `.lake/build/bin/ecma-run` (build it first:
+`lake build ecma-run`), which runs Scripts on its fixed host. From the
+repository root (`D=~/.local/state/ecma-formal/devshell`):
 
-    nix develop .#engines --profile ~/.local/state/ecma-formal/devshell-engines-jsc -c true
-    nix develop ~/.local/state/ecma-formal/devshell-engines-jsc -c python3 scripts/spec_issues_run.py
+    nix develop $D -c python3 scripts/spec_issues_run.py --engines model --reuse docs/spec-issues/examples/RESULTS.md
 
 Goals. A `.js` example is a Script, a directory's `main.mjs` a Module. The
 SpiderMonkey shell runs a file as a Script and `-m FILE` as a Module. Node
@@ -20,12 +19,11 @@ main.mjs`, `bun main.mjs`). Python only drives the engines; every run has a
 timeout (TIMEOUT seconds), and a run that hits it is recorded as such.
 
 `--engines` runs some of them only; `--reuse FILE` (repeatable) takes the
-runs of the others from earlier outputs (the model in one shell, the
-engines in another):
+runs of the others from earlier outputs, and `--v8`, `--spidermonkey`, and
+`--jsc` override the binary names when running external engines:
 
-    python3 scripts/spec_issues_run.py --engines model --output model.md
-    nix develop ~/.local/state/ecma-formal/devshell-engines-jsc -c python3 scripts/spec_issues_run.py \
-        --engines v8,spidermonkey,jsc --reuse model.md
+    nix develop $D -c python3 scripts/spec_issues_run.py --engines model --output model.md
+    python3 scripts/spec_issues_run.py --engines v8,spidermonkey,jsc --reuse model.md
 """
 
 import argparse
@@ -92,12 +90,12 @@ def first_line(cmd):
     return text.splitlines()[0] if text else None
 
 
-def versions(model):
+def versions(bins, model):
     v = {}
-    v["v8"] = first_line(["node", "-p", 'process.version + " (V8 " + process.versions.v8 + ")"'])
-    v["spidermonkey"] = first_line(["js140", "--version"])
-    bun = first_line(["bun", "--revision"])
-    webkit = first_line(["bun", "-e", "console.log(process.versions.webkit)"])
+    v["v8"] = first_line([bins["v8"], "-p", 'process.version + " (V8 " + process.versions.v8 + ")"'])
+    v["spidermonkey"] = first_line([bins["spidermonkey"], "--version"])
+    bun = first_line([bins["jsc"], "--revision"])
+    webkit = first_line([bins["jsc"], "-e", "console.log(process.versions.webkit)"])
     v["jsc"] = bun and f"Bun {bun} (JavaScriptCore of oven-sh/WebKit {webkit})"
     # The binary's sources are not knowable from here (the build may predate
     # the checkout's last commit); the README names them.
@@ -105,7 +103,7 @@ def versions(model):
     return v
 
 
-def commands(engine, example, extra, shim, model):
+def commands(engine, example, extra, shim, bins, model):
     """(argv, cwd, shown) for one run, None for the model on a Module; `shown` is the command as the
     report prints it."""
     path = EXAMPLES / example
@@ -113,14 +111,14 @@ def commands(engine, example, extra, shim, model):
     cwd = path if module else EXAMPLES
     target = "main.mjs" if module else example
     if engine == "v8":
-        argv = ["node", *extra] + ([target] if module else [str(shim), target])
+        argv = [bins["v8"], *extra] + ([target] if module else [str(shim), target])
         shown = ["node", *extra] + ([target] if module else ["script-shim.cjs", target])
     elif engine == "jsc":
-        argv = ["bun", *extra] + ([target] if module else [str(shim), target])
+        argv = [bins["jsc"], *extra] + ([target] if module else [str(shim), target])
         shown = ["bun", *extra] + ([target] if module else ["script-shim.cjs", target])
     elif engine == "spidermonkey":
-        argv = ["js140", *extra] + (["-m", target] if module else [target])
-        shown = argv
+        argv = [bins["spidermonkey"], *extra] + (["-m", target] if module else [target])
+        shown = ["js140", *extra] + (["-m", target] if module else [target])
     elif module:
         return None
     else:
@@ -180,6 +178,9 @@ def reused(path):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", type=Path, default=ROOT / ".lake/build/bin/ecma-run")
+    parser.add_argument("--v8", default="node", help="V8 binary (default: node)")
+    parser.add_argument("--spidermonkey", default="js140", help="SpiderMonkey shell binary (default: js140)")
+    parser.add_argument("--jsc", default="bun", help="JSC/Bun binary (default: bun)")
     parser.add_argument("--engines", default=",".join(ENGINES), help="the engines to run (comma-separated)")
     parser.add_argument("--reuse", type=Path, action="append", default=[],
                         help="an earlier output: the runs of the engines not run, from it (repeatable)")
@@ -193,7 +194,8 @@ def main() -> int:
     wanted = args.engines.split(",")
     if not set(wanted) <= set(ENGINES):
         parser.error(f"--engines: not one of {','.join(ENGINES)}: {','.join(set(wanted) - set(ENGINES))}")
-    vers = versions(args.model)
+    bins = {"v8": args.v8, "spidermonkey": args.spidermonkey, "jsc": args.jsc}
+    vers = versions(bins, args.model)
     engines = [e for e in ENGINES if e in wanted and vers[e]]
     for e in wanted:
         if not vers[e]:
@@ -214,7 +216,7 @@ def main() -> int:
         for ex in examples:
             for e in engines:
                 for extra in VARIANTS.get(ex, {}).get(e, [[]]):
-                    c = commands(e, ex, extra, shim, args.model)
+                    c = commands(e, ex, extra, shim, bins, args.model)
                     if c:
                         jobs.append((ex, e, extra, *c))
         extra_jobs = []

@@ -3,7 +3,7 @@
 // right-hand side is not evaluated). Strict code keeps the early error, and
 // so do the lookahead restrictions of the for-of heads (§14.7.5: `let` cannot
 // start the LeftHandSideExpression) and the early errors inside the call
-// (§12.7 identifiers; the Annex B sections a host lacks: crates/jsparse/tests/lower.rs).
+// (§12.7 identifiers).
 // args: --web-browser
 // expect: normal: undefined
 // print: ReferenceError 1 0

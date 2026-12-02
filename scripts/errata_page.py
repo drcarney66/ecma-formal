@@ -152,7 +152,7 @@ def step_label(depth: int, k: int) -> str:
 
 
 def alg_steps(alg: str) -> list[tuple[str, str]]:
-    """An emu-alg's steps: (path, the step's own text), the text as crates/spec-gen reads it."""
+    """An emu-alg's steps: (path, the step's own HTML text)."""
     out, stack = [], []
     for ln in alg.split("\n"):
         m = re.match(r"^(\s*)(?:\d+|\*)\.\s+(.*)$", ln)

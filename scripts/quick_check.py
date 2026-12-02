@@ -195,11 +195,11 @@ def ids_regenerated() -> tuple[list[str], str]:
         if r.returncode != 0:
             return [f"spectec emit failed: {r.stderr.strip()[-300:]}"], "regenerated"
         bad = []
-        for d, out, keep in (
-            (ROOT / "lean/Ecma/Gen", lean_out / "Ecma/Gen", lambda _n: True),
-            (ROOT / "lean/Ecma/Grammar/Gen", lean_out / "Ecma/Grammar/Gen", lambda n: n != "Keys.lean"),
+        for d, out in (
+            (ROOT / "lean/Ecma/Gen", lean_out / "Ecma/Gen"),
+            (ROOT / "lean/Ecma/Grammar/Gen", lean_out / "Ecma/Grammar/Gen"),
         ):
-            new = {f.name for f in out.glob("*.lean") if keep(f.name)}
+            new = {f.name for f in out.glob("*.lean")}
             old = {f.name for f in d.glob("*.lean")}
             bad += [f"{d.relative_to(ROOT)}/{n}: not what regenerating writes" for n in sorted(new ^ old)]
             bad += [

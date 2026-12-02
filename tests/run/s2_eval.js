@@ -1,5 +1,5 @@
 // eval (§19.2.1: PerformEval, EvalDeclarationInstantiation) and the Function
-// constructor (§20.2.1: CreateDynamicFunction), parsed at run time by jsparse.
+// constructor (§20.2.1: CreateDynamicFunction), parsed at run time by Engine.Parse.
 // expect: normal: "3|20|10|5,7|number,undefined|undefined|42,anonymous,2|function anonymous(a,b\n) {\nreturn a * b\n}|SyntaxError|SyntaxError|true|false,|3|false,true|,5|SyntaxError"
 var x = 10;
 function f() { var x = 20; return eval("x"); }

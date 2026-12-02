@@ -1,4 +1,4 @@
-// RegExp (§22.2): literals and the constructor (patterns parsed by jsparse), exec with
+// RegExp (§22.2): literals and the constructor (patterns parsed by Engine.Parse), exec with
 // captures and named groups, the Symbol methods through String methods, lookbehind,
 // Unicode mode, the s and i flags and modifiers, source and toString.
 // expect: normal: "true | 29/02/2016 | 3 | 2020-12 | 2020 | 12 | a|b||c | aXc | 1,22,333 | true | false | 42 | true | true | -a-a-a- | true | true | false | /a\\/b/ | \\/ | \\n | 2 | 1,2 | true | true | true | true | false | true | true"
