@@ -36,7 +36,7 @@
           lib = pkgs.lib;
           leanPackages = pkgs.leanPackages;
           lean = checkPin "lean" versions.lean leanPackages.lean4; # lean, lake, leanc
-          python = pkgs.python3.withPackages (p: [ p.markdown ]);
+          python = pkgs.python3;
           node =
             if lib.versionAtLeast pkgs.nodejs.version "22" then
               pkgs.nodejs

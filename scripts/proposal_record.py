@@ -37,7 +37,6 @@ makes `proposal.html` from it (`page()`).
 from __future__ import annotations
 
 import argparse
-import hashlib
 import html
 import json
 import re

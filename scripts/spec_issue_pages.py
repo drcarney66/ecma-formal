@@ -18,15 +18,14 @@ from __future__ import annotations
 import html
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-import markdown
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import errata_page  # noqa: E402
-import spec_issues as si  # noqa: E402
-import spec_issues_upstream as upstream  # noqa: E402
+import errata_page
+import spec_issues as si
+import spec_issues_upstream as upstream
 
 ROOT = si.ROOT
 DIR = "spec-issues"  # the pages' directory in the site
@@ -49,11 +48,237 @@ class Out:
     toc: list[tuple[str, str, int]]
 
 
+def slugify(value: str, separator: str = "-") -> str:
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    value = re.sub(r"[^\w\s-]", "", value).strip().lower()
+    return re.sub(rf"[{separator}\s]+", separator, value)
+
+
+def _unique_id(base: str, used: set[str]) -> str:
+    s, k = base, 1
+    while s in used:
+        s = f"{base}_{k}"
+        k += 1
+    used.add(s)
+    return s
+
+
+_INLINE_RE = re.compile(
+    r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"
+    r"|(<(?:span|sub|sup|em|strong|code|a|ins|dfn|emu-[\w-]+)\b[^>]*>|<\s*/\s*(?:span|sub|sup|em|strong|code|a|ins|dfn|emu-[\w-]+)>)"
+    r"|(&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);)"
+    r"|\\([\\`*_{}\[\]()#+\-.!|<>~])"
+    r"|\[([^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*)\]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)",
+    re.S,
+)
+_SEP_CELL_RE = re.compile(r"^:?-+:$|^:?-+$")
+
+
+def _emph(s: str) -> str:
+    s = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", lambda m: f"<strong>{_emph(m.group(1))}</strong>", s, flags=re.S)
+    s = re.sub(r"(?<![A-Za-z0-9_])_(?=\S)([^_]+?)(?<=\S)_(?![A-Za-z0-9_])", lambda m: f"<em>{_emph(m.group(1))}</em>", s, flags=re.S)
+    s = re.sub(r"(?<!\*)\*(?=\S)([^*]+?)\*(?!\*)", lambda m: f"<em>{_emph(m.group(1))}</em>", s, flags=re.S)
+    return s
+
+
+def md_inline(text: str) -> str:
+    stash: list[str] = []
+
+    def put(frag: str) -> str:
+        stash.append(frag)
+        return f"\x00{len(stash) - 1}\x00"
+
+    pos, out = 0, []
+    for m in _INLINE_RE.finditer(text):
+        if m.start() > pos:
+            out.append(html.escape(text[pos : m.start()], quote=False))
+        if m.group(1):
+            out.append(put(f"<code>{html.escape(m.group(2).strip(), quote=False)}</code>"))
+        elif m.group(3):
+            out.append(put(m.group(3)))
+        elif m.group(4):
+            out.append(put(m.group(4)))
+        elif m.group(5):
+            out.append(put(html.escape(m.group(5), quote=False)))
+        else:
+            out.append(put(f'<a href="{html.escape(m.group(7), quote=True)}">{md_inline(m.group(6))}</a>'))
+        pos = m.end()
+    if pos < len(text):
+        out.append(html.escape(text[pos:], quote=False))
+    res = _emph("".join(out))
+    while "\x00" in res:
+        res = re.sub(r"\x00(\d+)\x00", lambda m: stash[int(m.group(1))], res)
+    return res
+
+
+def _split_table_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith(r"\|"):
+        s = s[:-1]
+    spans: list[str] = []
+
+    def mask(m: re.Match) -> str:
+        spans.append(m.group(0))
+        return f"\x01{len(spans) - 1}\x01"
+
+    masked = re.sub(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", mask, s)
+    cells, cur, i = [], [], 0
+    while i < len(masked):
+        if masked[i] == "\\" and i + 1 < len(masked) and masked[i + 1] == "|":
+            cur.append("|")
+            i += 2
+        elif masked[i] == "|":
+            cells.append("".join(cur).strip())
+            cur = []
+            i += 1
+        else:
+            cur.append(masked[i])
+            i += 1
+    cells.append("".join(cur).strip())
+    return [re.sub(r"\x01(\d+)\x01", lambda m: spans[int(m.group(1))], c) for c in cells]
+
+
+def _table_aligns(line: str, ncols: int) -> list[str | None] | None:
+    if "|" not in line:
+        return None
+    cells = _split_table_row(line)
+    if len(cells) != ncols or not all(_SEP_CELL_RE.match(c) for c in cells):
+        return None
+    return [
+        "center" if c.startswith(":") and c.endswith(":")
+        else "right" if c.endswith(":")
+        else "left" if c.startswith(":")
+        else None
+        for c in cells
+    ]
+
+
+def md_blocks(text: str, toc: bool = False) -> str:
+    """Render Markdown (headings, fenced code blocks, GFM tables, lists, paragraphs) to HTML."""
+    lines = ["" if not ln.strip() else ln for ln in text.split("\n")]
+    n, i = len(lines), 0
+    blocks: list[str] = []
+    used_ids: set[str] = set()
+
+    while i < n:
+        ln = lines[i]
+        if not ln:
+            i += 1
+            continue
+
+        fm = re.match(r"^(`{3,})([\w-]*)\s*$", ln)
+        if fm:
+            fence, lang = fm.group(1), fm.group(2)
+            i += 1
+            code_lines = []
+            while i < n and not re.match(rf"^{fence}`*\s*$", lines[i]):
+                code_lines.append(lines[i])
+                i += 1
+            if i < n:
+                i += 1
+            body = html.escape("\n".join(code_lines) + ("\n" if code_lines else ""), quote=False).replace('"', "&quot;")
+            cls = f' class="language-{lang}"' if lang else ""
+            blocks.append(f"<pre><code{cls}>{body}</code></pre>")
+            continue
+
+        hm = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", ln)
+        if hm:
+            lvl, inner = len(hm.group(1)), md_inline(hm.group(2))
+            if toc:
+                plain = html.unescape(re.sub(r"<[^>]+>", "", inner))
+                blocks.append(f'<h{lvl} id="{_unique_id(slugify(plain, "-"), used_ids)}">{inner}</h{lvl}>')
+            else:
+                blocks.append(f"<h{lvl}>{inner}</h{lvl}>")
+            i += 1
+            continue
+
+        if "|" in ln and i + 1 < n:
+            hdr = _split_table_row(ln)
+            aligns = _table_aligns(lines[i + 1], len(hdr))
+            if aligns is not None:
+                i += 2
+                rows = []
+                while i < n and lines[i] and "|" in lines[i]:
+                    r = _split_table_row(lines[i])
+                    if len(r) < len(hdr):
+                        r += [""] * (len(hdr) - len(r))
+                    rows.append(r[: len(hdr)])
+                    i += 1
+
+                def attr(a: str | None) -> str:
+                    return f' style="text-align: {a};"' if a else ""
+
+                ths = "\n".join(f"<th{attr(a)}>{md_inline(c)}</th>" for c, a in zip(hdr, aligns))
+                trs = ["<tr>\n" + "\n".join(f"<td{attr(a)}>{md_inline(c)}</td>" for c, a in zip(r, aligns)) + "\n</tr>"
+                       for r in rows]
+                tbody = ("\n" + "\n".join(trs) + "\n") if trs else "\n"
+                blocks.append(f"<table>\n<thead>\n<tr>\n{ths}\n</tr>\n</thead>\n<tbody>{tbody}</tbody>\n</table>")
+                continue
+
+        lm = re.match(r"^([-*+]|\d+\.)\s+(.*)$", ln)
+        if lm:
+            ordered = lm.group(1).endswith(".")
+            tag = "ol" if ordered else "ul"
+            pat = re.compile(r"^\d+\.\s+(.*)$" if ordered else r"^[-*+]\s+(.*)$")
+            items: list[list[str]] = []
+            loose = False
+            while i < n:
+                m_item = pat.match(lines[i])
+                if not m_item:
+                    break
+                cur = [m_item.group(1)]
+                i += 1
+                had_blank = False
+                while i < n:
+                    if not lines[i]:
+                        j = i + 1
+                        while j < n and not lines[j]:
+                            j += 1
+                        if j < n and (pat.match(lines[j]) or lines[j].startswith(("    ", "\t"))):
+                            had_blank = True
+                            if lines[j].startswith(("    ", "\t")) and not pat.match(lines[j]):
+                                cur.append("")
+                            i = j
+                            continue
+                        break
+                    if pat.match(lines[i]) or re.match(r"^(#{1,6}\s|`{3,}|(?:[-*+]|\d+\.)\s+)", lines[i]):
+                        break
+                    cur.append(re.sub(r"^(?:    |\t)", "", lines[i]))
+                    i += 1
+                if had_blank or "" in cur:
+                    loose = True
+                items.append(cur)
+            li_html = []
+            for cur in items:
+                raw_item = "\n".join(cur).strip()
+                if loose:
+                    paras = [f"<p>{md_inline(p.strip())}</p>" for p in re.split(r"\n\s*\n", raw_item) if p.strip()]
+                    li_html.append("<li>\n" + "\n".join(paras) + "\n</li>" if len(paras) > 1 else f"<li>{paras[0]}</li>")
+                else:
+                    li_html.append(f"<li>{md_inline(raw_item)}</li>")
+            blocks.append(f"<{tag}>\n" + "\n".join(li_html) + f"\n</{tag}>")
+            continue
+
+        para = [ln]
+        i += 1
+        while i < n and lines[i]:
+            if re.match(r"^(#{1,6}\s|`{3,}|(?:[-*+]|\d+\.)\s+)", lines[i]):
+                break
+            if "|" in lines[i] and i + 1 < n and _table_aligns(lines[i + 1], len(_split_table_row(lines[i]))) is not None:
+                break
+            para.append(lines[i])
+            i += 1
+        blocks.append(f"<p>{md_inline(chr(10).join(para))}</p>")
+
+    return "\n".join(blocks)
+
+
 def inline(t: str) -> str:
     """A line of Markdown as inline HTML."""
     t = re.sub(r"(?<![\w~`])~([\w-]+)~(?![\w~])", r'<span class="const">\1</span>', t)
-    h = markdown.markdown(t, extensions=["tables"])
-    return re.sub(r"^<p>(.*)</p>$", r"\1", h.strip(), flags=re.DOTALL)
+    return md_inline(t.strip())
 
 
 def kind_of(iss: si.Issue, kinds: dict[str, str]) -> str:
@@ -140,7 +365,7 @@ def body_html(iss: si.Issue, sp: errata_page.Text, names: dict[str, str], errata
     text = (lead + "\n\n" + text) if lead else text
     text, holes = split_quotes(text, sp)
     text = re.sub(r"(?<![\w~`])~([\w-]+)~(?![\w~])", r'<span class="const">\1</span>', text)
-    h = markdown.markdown(text, extensions=["tables", "fenced_code"])
+    h = md_blocks(text)
     for k, v in holes.items():
         h = h.replace(f"<p>{k}</p>", v)
     h = re.sub(r'<pre><code class="language-(\w+)">', r'<pre class="\1"><code>', h)
@@ -171,8 +396,7 @@ def body_html(iss: si.Issue, sp: errata_page.Text, names: dict[str, str], errata
 
 
 def results_anchor(heading: str) -> str:
-    """The id results.html gives an example's heading (Markdown's toc extension, as GitHub's)."""
-    from markdown.extensions.toc import slugify
+    """The id results.html gives an example's heading (as GitHub's)."""
     return slugify(heading, "-")
 
 
@@ -196,7 +420,7 @@ def results_page(sp: errata_page.Text) -> Out:
     t = (si.EXAMPLES / "RESULTS.md").read_text()
     t = t.split("\n", 1)[1]  # its own title
     t = re.sub(r"(?m)^Generated by `scripts/spec_issues_run.py` \(do not edit; run it again\)\. ", "", t)
-    h = markdown.markdown(t, extensions=["tables", "fenced_code", "toc"])
+    h = md_blocks(t, toc=True)
     h = re.sub(r"<pre><code>", r'<pre class="plain"><code>', h)
     h = h.replace("<table>", '<div class="tablebox"><table>').replace("</table>", "</table></div>")
     # Each example's heading links to its write-up.

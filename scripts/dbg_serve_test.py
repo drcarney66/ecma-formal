@@ -12,7 +12,7 @@ stderr and the exit status as Server-Sent Events, ends at close and DELETE, is
 killed if its events are not asked for in time, and refuses another Host or
 Origin, a non-JSON body, a junk Content-Length and a name with a path.
 
-    bazel test //:dbg_serve_test
+    python3 scripts/dbg_serve_test.py
 """
 
 import http.client

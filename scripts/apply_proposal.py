@@ -67,8 +67,7 @@ After the merge it checks, and prints, that every `<ins>` text is in the result 
 the proposal re-inserts it), and that the result's clause tree is the base's less the removed clauses and plus
 the inserted ones. It warns (not a refusal) about a name the proposal removes or renames that the result still
 uses where the proposal did not show it (an abstract operation's name, a link to a removed clause's id), which
-a `rename` answers. With `--check SPEC-GEN`, it then runs that generator's parser round trip on the result
-(`spec-gen --spec=OUT roundtrip`): every algorithm still parses and prints back as written."""
+a `rename` answers."""
 
 import argparse
 import difflib
@@ -1191,7 +1190,6 @@ def merge(base, prop, resolutions):
 
 def main():
     import os
-    import subprocess
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base", help="the base spec.html")
     ap.add_argument("proposal", help="the proposal's spec.emu, or its directory")
@@ -1199,8 +1197,6 @@ def main():
     ap.add_argument("--resolutions", help="the answers to the merge's questions")
     ap.add_argument("--report", help="write the log, refusals, warnings and checks here as JSON")
     ap.add_argument("--force", action="store_true", help="write the output even with refusals (for inspection)")
-    ap.add_argument("--check", metavar="SPEC-GEN", help="run this spec-gen's round trip on the result")
-    ap.add_argument("--overlay", help="the overlay for --check (default: spec/formal)")
     a = ap.parse_args()
     prop_path = os.path.join(a.proposal, "spec.emu") if os.path.isdir(a.proposal) else a.proposal
     with open(a.base, encoding="utf-8") as f:
@@ -1237,14 +1233,6 @@ def main():
           f"{len(log['removed'])} removed, {len(rep.get('images', []))} figures; <ins> missing {len(c['ins_missing'])}, "
           f"<del> left {len(c['del_left'])}, clause tree {'as expected' if c['tree_ok'] else 'NOT as expected'}; "
           f"{len(rep['warnings'])} warning(s)")
-    if a.check:
-        ov = a.overlay or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "spec", "formal")
-        r = subprocess.run([a.check, f"--spec={a.out}", f"--overlay={ov}", "roundtrip"], capture_output=True, text=True, check=False)
-        tail = [l for l in r.stdout.splitlines() if " differ " in l]
-        print(f"spec-gen roundtrip: {'ok' if r.returncode == 0 else 'FAILED'}; " + "; ".join(tail))
-        if r.returncode != 0:
-            print(r.stderr[-2000:])
-            return 1
     return 0 if ok else 1
 
 
