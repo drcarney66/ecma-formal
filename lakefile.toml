@@ -1,6 +1,6 @@
 # Lean comes from the flake's dev shell (lean-toolchain records the same version for editors).
 name = "ecma-formal"
-defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "Typecheck", "SpecTec", "SpecTecHtml", "Test262Runner"]
+defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "SpecPrint", "Typecheck", "SpecTec", "SpecTecHtml", "Test262Runner"]
 
 # The Unicode Character Database's tables (Unicode/Gen) and operations: no dependency on Ecma.
 [[lean_lib]]
@@ -45,11 +45,16 @@ name = "ecma-dbg"
 srcDir = "lean"
 root = "Debugger.Main"
 
-# The specification's data printed back as its text, for scripts/bijection.py: imports only Ecma.
+# SpecTec <-> Lean bijection verifier and printer over Ecma: imports only Ecma.
+[[lean_lib]]
+name = "SpecPrint"
+srcDir = "lean"
+globs = ["SpecPrint.+"]
+
 [[lean_exe]]
 name = "ecma-print"
 srcDir = "lean"
-root = "SpecPrint"
+root = "SpecPrint.Main"
 
 # Static flow-sensitive type and invariant checker over Ecma: imports only Ecma.
 [[lean_lib]]

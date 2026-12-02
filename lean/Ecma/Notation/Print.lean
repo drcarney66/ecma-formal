@@ -8,8 +8,8 @@ public import Ecma.Notation.Syntax
 Each constructor prints as words and sub-terms (`P`), joined by the canonical
 spacing rules (`join`); a step's nested steps, bullets and verbatim
 continuation lines follow its line, laid out by depth. `alg` prints an algorithm's
-`emu-alg` body and `row` an SDO row's; `ecma-print` prints every one of them and
-`scripts/bijection.py` compares each with spec.html byte for byte.
+`emu-alg` body and `row` an SDO row's, while `Print.SpecTec` prints the SpecTec
+representation verified byte for byte by `ecma-print` (`lean/SpecPrint`).
 -/
 
 @[expose] public section

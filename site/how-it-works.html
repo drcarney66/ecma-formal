@@ -83,7 +83,7 @@
 <ol class="steps">
 <li><strong><code>spec.html</code> ↔ SpecTec (<code>lean/Tools/SpecTecHtml</code>, <code>scripts/html_bijection.py</code>):</strong> Using four small presentation tables in <code>spec/html/</code> (English call templates, grammar attributes, clause headers, and step patches), <code>spectec-html</code> renders every SpecTec grammar block, algorithm, equation and early-error rule back into ecmarkup HTML and splices them into <code>spec.html</code> with <strong>zero byte diffs</strong>.</li>
 <li><strong>SpecTec ↔ SpecTec (<code>spectec roundtrip</code>):</strong> Every <code>.spectec</code> file — structured and prose alike — is parsed into SpecTec's AST and pretty-printed back byte for byte.</li>
-<li><strong>SpecTec ↔ Lean (<code>spectec emit</code> &amp; <code>ecma-print</code>, <code>scripts/bijection.py</code>):</strong> <code>lean/Tools/SpecTec</code> compiles <code>spec/spectec/</code> into gitignored Lean modules, and the Lean printer <code>ecma-print</code> prints all {{spectec_struct_files}} structured <code>.spectec</code> files back from those compiled definitions byte for byte.</li>
+<li><strong>SpecTec ↔ Lean (<code>spectec emit</code> &amp; <code>ecma-print</code>, <code>lean/SpecPrint</code>):</strong> <code>lean/Tools/SpecTec</code> compiles <code>spec/spectec/</code> into gitignored Lean modules, and <code>ecma-print</code> prints all {{spectec_struct_files}} structured <code>.spectec</code> files back from those compiled definitions and verifies them byte for byte.</li>
 </ol>
 
 <h3 id="ids">Symbolic names and sorted declarations</h3>

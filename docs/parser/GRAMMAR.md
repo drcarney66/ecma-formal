@@ -5,7 +5,7 @@ The parser that reads this data: [README.md](README.md).
 The six grammars of ECMA-262 (numeric string, lexical, syntactic with its supplemental grammars, RegExp, Annex B, and JSON) live in `spec/spectec/01..07-grammar-*.spectec` and are emitted into `Ecma.Grammar` (`lean/Ecma/Grammar/Gen/`, namespace `Grammar`) alongside `tests/parser/grammar_index.txt` by `lean/Tools/SpecTec` (`spectec emit`). Two automated bijections check them byte for byte:
 
 1. **`spec.html` ↔ SpecTec (`scripts/html_bijection.py`, `lean/Tools/SpecTecHtml`):** `spectec-html check` renders every SpecTec grammar block and key block back into `<emu-grammar>` HTML (using `spec/html/grammar-meta.txt` for HTML attributes and rule overrides) and splices them into `spec.html` with zero byte diffs.
-2. **SpecTec ↔ Lean (`scripts/bijection.py`, `ecma-print` + `spectec roundtrip`):** `Ecma.Grammar.PrintSpecTec` prints `lean/Ecma/Grammar/Gen/*` back into `01..07-grammar-*.spectec` byte for byte, and `scripts/quick_check.py` checks that `spectec emit` reproduces `lean/Ecma/Grammar/Gen/*` and `tests/parser/grammar_index.txt` with sorted unique IDs.
+2. **SpecTec ↔ Lean (`ecma-print`, `lean/SpecPrint` + `spectec roundtrip`):** `Ecma.Grammar.PrintSpecTec` prints `lean/Ecma/Grammar/Gen/*` back into `01..07-grammar-*.spectec` and `ecma-print` compares them byte for byte, while `scripts/quick_check.py` checks that `spectec emit` reproduces `lean/Ecma/Grammar/Gen/*` and `tests/parser/grammar_index.txt` with sorted unique IDs.
 
 ## Regenerating
 

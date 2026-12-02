@@ -14,7 +14,7 @@ and, with a current .lake/build/bin/spectec, regenerating from `spec/spectec/` w
 lean/Ecma/Gen, lean/Ecma/Grammar/Gen, and tests/parser/grammar_index.txt byte for byte, and `spectec roundtrip`
 passes (every `.spectec` file parses and prints back byte for byte): the text's half of the bijection.
 Then the data's half: every `.spectec` file in `spec/spectec/` is printed back byte for byte from `lean/Ecma/Gen`
-and `lean/Ecma/Grammar/Gen` by `ecma-print` (`scripts/bijection.py`). Then every law's quotation is checked against
+and `lean/Ecma/Grammar/Gen` and verified against disk by `ecma-print` (`lean/SpecPrint`). Then every law's quotation is checked against
 the specification (`scripts/law_quotes.py`).
 Last, the end-to-end cases of tests/run that use the driver's options (a `// module:` or `// args:` header,
 about 90 of them) are run against their own expectations (`scripts/js_run_test.py --driver-cases --jobs 3`,
@@ -94,7 +94,7 @@ def spec_is_plain() -> list[str]:
     """The lines of lean/Ecma (outside Gen/) with a theorem, a tactic, a partial or unsafe definition, or an
     import outside Ecma/Unicode; plus lean/Tools importing anything from Ecma/Unicode/Engine/Debugger/Typecheck."""
     bad = []
-    bad_ecma_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|Typecheck|Tools)\b")
+    bad_ecma_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Engine|Debugger|SpecPrint|Typecheck|Tools)\b")
     bad_tools_imp = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?(?:Unicode|Ecma|Engine|Debugger|Typecheck)\b")
     for f in sorted((ROOT / "lean/Ecma").rglob("*.lean")):
         for n, line in enumerate(f.read_text().splitlines(), 1):
@@ -231,7 +231,7 @@ def html_bijection() -> tuple[list[str], str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", default=str(ROOT / ".lake/build/bin/ecma-run"))
-    ap.add_argument("--print", default=str(ROOT / ".lake/build/bin/ecma-print"), help="ecma-print, for scripts/bijection.py")
+    ap.add_argument("--print", default=str(ROOT / ".lake/build/bin/ecma-print"), help="ecma-print bijection checker")
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--all-run-tests", action="store_true", help="run all of tests/run, not only the driver's cases")
     ap.add_argument("rest", nargs="*", help="options passed to ecma-run")
@@ -269,9 +269,9 @@ def main() -> int:
     print(f"{'FAIL' if regen else 'ok  '} regenerating writes the generated modules as they are ({how})")
     ids += regen
     t0 = time.monotonic()
-    b = subprocess.run([sys.executable, str(ROOT / "scripts/bijection.py"), "--print", a.print], capture_output=True, text=True)
+    b = subprocess.run([a.print, f"--spec-dir={ROOT / 'spec/spectec'}"], capture_output=True, text=True)
     for line in (b.stdout + b.stderr).splitlines():
-        if line.startswith(("FAIL", "  ", "...")) and not line.startswith(("  not data", "  printed", "  held", "  data")):
+        if line.startswith(("FAIL", "  ", "...")):
             print(line)
     tail = (b.stdout.strip() or b.stderr.strip() or "no output").splitlines()[-1]
     print(f"{'' if tail.startswith(('ok', 'FAIL')) else 'FAIL '}{tail} ({time.monotonic() - t0:.1f} s)")

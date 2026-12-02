@@ -15,8 +15,8 @@ Four Lean libraries under `lean/`, each depending only on those above it:
 | `Engine` | one concrete model of the specification, with its parser, host and command line |
 | `Debugger` | the spec-step debugger over the engine |
 
-Outside them, `lean/SpecPrint.lean` is `ecma-print` (imports only `Ecma`, printing the specification's data back as
-its SpecTec source; `scripts/bijection.py` compares it byte for byte with `spec/spectec/**/*.spectec`),
+Outside them, `lean/SpecPrint` is `ecma-print` (imports only `Ecma`, printing the specification's data back as
+its SpecTec source and comparing it byte for byte with `spec/spectec/**/*.spectec`),
 `lean/Typecheck` is `ecma-typecheck` (imports only `Ecma`, statically typechecking all specification algorithms, SDO
 rows, early-error rules, and tables), and `lean/Tools/` holds three standalone tool libraries with no imports from the
 specification or engine: `Tools/SpecTec` (`spectec`: the SpecTec parser, roundtripper, prose renderer, and Lean
@@ -114,10 +114,11 @@ symbolic constants in `lean/Ecma/Gen/Known.lean`, keeping diffs localized to the
 
 ## The bijection
 
-    nix develop $D -c python3 scripts/bijection.py [--json FILE]
+    nix develop $D -c ./.lake/build/bin/ecma-print [--json=FILE] [-v]
 
-runs `ecma-print` (`lean/SpecPrint.lean`), which prints every value of `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`
-back into SpecTec DSL and compares every file in `spec/spectec/**/*.spectec` byte for byte. The other half —
+runs `ecma-print` (`lean/SpecPrint`), which prints every value of `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`
+back into SpecTec DSL and compares every structured file in `spec/spectec/**/*.spectec` byte for byte (`ecma-print dump`
+writes the raw `@@file` stream). The other half —
 confirming that `spec/spectec/` parses and prints back cleanly without loss — is `./.lake/build/bin/spectec
 --spec-dir=spec/spectec roundtrip`, and rendering back to prose is `spectec prose --clause=<secId>`. The quick check
 runs both halves.
@@ -135,7 +136,7 @@ byte for byte via the name-keyed sidecar tables under `spec/html/` (`spectec-htm
 runs `tests/quick/*.js` on `ecma-run`, each within 5 s and 1 GiB, and compares its result and the steps it
 entered with `tests/quick/*.expected` (`--update` rewrites them), then checks that `lean/Ecma` is plain, that the
 generated name arrays are alphabetically sorted and unique, that regenerating writes the data as it is and `spectec roundtrip` passes (with
-`.lake/build/bin/spectec` built and current), the bijection (`scripts/bijection.py`: it fails if `ecma-print` is not built),
+`.lake/build/bin/spectec` built and current), the bijection (`ecma-print`: it fails if `ecma-print` is not built),
 the laws' quotations, and last runs the cases of `tests/run` that use the driver's options (a `// module:` or
 `// args:` header) against their own expectations. Run it after every change; with `--all-run-tests` it runs all of
 `tests/run`, which is due before a commit that changes the engine, the host or a case:
