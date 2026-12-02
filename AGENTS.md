@@ -11,6 +11,7 @@
   `scripts/unicode_*.py`; `lean/Ecma/Unicode/Gen`: `scripts/ecma_unicode_properties.py`): regenerate
   (README.md), do not edit.
 - Four core libraries: `Unicode`, `Ecma` (the specification, no concrete model), `Engine` (the one concrete
-  model), `Debugger` — plus standalone tools under `lean/Typecheck` (`ecma-typecheck`) and
-  `lean/Tools/{SpecTec,SpecTecHtml,Test262Runner}` (`spectec`, `spectec-html`, `test262-runner`). `Ecma`
-  imports nothing from `Engine`, `Debugger`, `Typecheck`, or `Tools`.
+  model), `Debugger` — plus `Ecma`-only verifiers under `lean/{SpecPrint,Typecheck}` (`ecma-print`,
+  `ecma-typecheck`) and standalone tools under `lean/Tools/{SpecTec,SpecTecHtml,Test262Runner}` (`spectec`,
+  `spectec-html`, `test262-runner`). `Ecma` imports nothing from `Engine`, `Debugger`, `SpecPrint`,
+  `Typecheck`, or `Tools`.

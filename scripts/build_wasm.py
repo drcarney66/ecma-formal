@@ -43,7 +43,7 @@ WORKER_LINKOPTS = MEMORY + [
     "-sGROWABLE_ARRAYBUFFERS=0",
 ] + COMMON
 LIBS = ["libleanrt.a", "libuv.a", "libInit.a", "libStd.a"]
-IMPORT = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?((?:Ecma|Engine|Debugger|Unicode|Typecheck|Tools)\.[\w.']+)", re.MULTILINE)
+IMPORT = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?((?:Ecma|Engine|Debugger|Unicode|SpecPrint|Typecheck|Tools)\.[\w.']+)", re.MULTILINE)
 
 
 def closure(root: str) -> list[str]:

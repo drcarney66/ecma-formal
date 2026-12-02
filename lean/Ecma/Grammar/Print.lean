@@ -9,10 +9,8 @@ public import Ecma.Grammar.Core
 
 `Block.printExact` prints a definition block as spec.html writes it between its tags
 (grammarkdown, ECMA-262 §5.1.6): its rules at their indentation, the characters spec.html
-writes by reference written so. `ecma-print` prints every block of `Gen.blocks` and every
-reading of a rule, and `scripts/bijection.py` compares each with spec.html's text, and the
-overlay's, byte for byte (docs/parser/GRAMMAR.md, "Round trip"): what is trusted of the
-generated grammar is what a reader checks, that it prints as the specification's grammar.
+writes by reference written so, while `Grammar.PrintSpecTec` prints the SpecTec representation
+verified byte for byte by `ecma-print` (`lean/SpecPrint`).
 -/
 
 namespace Ecma.Grammar

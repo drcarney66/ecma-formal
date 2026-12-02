@@ -15,7 +15,7 @@ implementations. `scripts/dev/reach_all.sh` runs it with the sweep's roots. Writ
 
 def projectMod (m : Name) : Bool :=
   let r := m.getRoot
-  r == `Ecma || r == `Engine || r == `Debugger || r == `Unicode || r == `Typecheck || r == `Tools
+  r == `Ecma || r == `Engine || r == `Debugger || r == `Unicode || r == `SpecPrint || r == `Typecheck || r == `Tools
 
 unsafe def main (args : List String) : IO Unit := do
   enableInitializersExecution
