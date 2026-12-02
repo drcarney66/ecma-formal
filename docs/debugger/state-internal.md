@@ -120,5 +120,5 @@ Blocks (`State.shared` names them), Waiter Records.
 
 The steps that replace a FunctionDeclaration's Evaluation (§B.3.2): `State.evalSteps`, by Parse Node, the latest
 first. The Environment Records created for a Catch clause (§B.3.4): a declarative `env` cell whose [[CreatedFor]]
-the overlay sets to the |Catch| (spec/formal/env.emu). Both are state the Annex B algorithms consult, so they
+`CatchClauseEvaluation` sets to the |Catch| (`spec/spectec/clauses/S14.spectec`). Both are state the Annex B algorithms consult, so they
 are spec state when Annex B is enabled.

@@ -2,7 +2,6 @@
 """Apply a TC39 proposal's specification text to ECMA-262's spec.html.
 
     scripts/apply_proposal.py BASE PROPOSAL OUT [--resolutions FILE] [--report FILE.json] [--force]
-                              [--check SPEC-GEN]
 
 BASE is a spec.html; PROPOSAL is a proposal's `spec.emu` or the directory that holds it (its `img/` beside it);
 OUT is the spec.html written; beside it go the files it imports (from beside BASE) and the proposal's figures

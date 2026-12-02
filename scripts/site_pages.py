@@ -132,7 +132,7 @@ def spectec_counts() -> dict[str, int]:
 
 
 def errata() -> dict[str, int]:
-    """`spec/DECISIONS.md`'s 38 errata counted by baked-in reading (`test262`, …), resolution (`res:pending`, …),
+    """`spec/DECISIONS.md`'s active errata counted by baked-in reading (`test262`, …), resolution (`res:pending`, …),
     kind (`kind:defect`, …) and layer (`switch:spec`, …)."""
     out: dict[str, int] = {}
     for e in errata_page.read_errata():
@@ -1087,6 +1087,8 @@ def build(out: Path, spec_path: Path, t262: Path | None, dbgopt: dict | None = N
     eng = lean_lines(LEAN / "Engine", exclude="Proofs")
     proofs = lean_lines(LEAN / "Engine/Proofs")
     dbg = lean_lines(LEAN / "Debugger")
+    st_lean = lean_lines(LEAN / "SpecTec")
+    tools = lean_lines(LEAN / "Tools")
     host_laws = r_host.laws
     model_counts = {}
     for d, _m, _l in model_laws:
@@ -1110,6 +1112,8 @@ def build(out: Path, spec_path: Path, t262: Path | None, dbgopt: dict | None = N
         "ecma_lines": fmt(ecma[1]), "ecma_files": fmt(ecma[0]),
         "engine_lines": fmt(eng[1]), "proof_lines": fmt(proofs[1]), "debugger_lines": fmt(dbg[1]),
         "engine_files": fmt(eng[0]), "proof_files": fmt(proofs[0]), "debugger_files": fmt(dbg[0]),
+        "spectec_lean_files": fmt(st_lean[0]), "spectec_lean_lines": fmt(st_lean[1]),
+        "tools_files": fmt(tools[0]), "tools_lines": fmt(tools[1]),
         "errata": fmt(total_errata),
         "errata_defects": fmt(e.get("kind:defect", 0)), "errata_proposals": fmt(e.get("kind:proposal", 0)),
         "errata_proposals_noun": "change" if e.get("kind:proposal", 0) == 1 else "changes",

@@ -68,7 +68,7 @@
 
 <h2 id="spectec">The specification in SpecTec</h2>
 
-<p>SpecTec (<code>spec/spectec/</code>, {{spectec_total_files}} files) is the human-readable formal representation of ECMA-262 in this repository. Instead of bolting an ad-hoc HTML overlay onto generated Lean syntax trees, the specification is expressed directly in SpecTec's typed declarations:</p>
+<p>SpecTec (<code>spec/spectec/</code>, {{spectec_total_files}} files) is the human-readable formal representation of ECMA-262 in this repository, expressing the specification directly in typed declarations:</p>
 
 <ul class="steps">
 <li><strong>Declarations (<code>00-decls.spectec</code>):</strong> Every specification clause (<code>clause @sec-…</code>, including named phrase helpers <code>@ph-…</code>), internal slot and Record field (<code>field [[…]]</code>), specification constant (<code>enum ~…~</code>), Record and object sort hierarchy (<code>syntax Name defined { super […] record … }</code>), internal method signature (<code>method [[…]]</code>), syntax-directed operation (<code>sdo Name</code>), and editorial notation primitive (<code>extern def $Prim</code>).</li>
@@ -101,14 +101,15 @@
 </ul>
 
 <h2 id="errata">Specification decisions and errata</h2>
-<p>Where ECMA-262 as written is contradictory, incomplete, or disagrees with every engine and <code>test262</code>, SpecTec resolves the ambiguity directly in <code>spec/spectec/</code> rather than carrying a runtime <code>.emu</code> overlay or command-line errata switches. Every such choice is documented in <code>spec/DECISIONS.md</code>, including {{errata}} active specification errata and proposed normative changes ({{errata_defects}} defects of the text and {{errata_proposals}} proposed normative {{errata_proposals_noun}}): {{errata_test262}} bake in the reading <code>test262</code> requires, {{errata_proposed}} bake in a proposed fix, and {{errata_literal}} keep the literal wording so that reaching a broken <code>Assert:</code> stops at the exact offending step.{{errata_sentence}}</p>
+<p>Where ECMA-262 as written is contradictory, incomplete, or disagrees with every engine and <code>test262</code>, SpecTec resolves each ambiguity directly in <code>spec/spectec/</code> with no command-line errata switches. Every such choice is documented in <code>spec/DECISIONS.md</code>, including {{errata}} active specification errata and proposed normative changes ({{errata_defects}} defects of the text and {{errata_proposals}} proposed normative {{errata_proposals_noun}}): {{errata_test262}} bake in the reading <code>test262</code> requires, {{errata_proposed}} bake in a proposed fix, and {{errata_literal}} keep the literal wording so that reaching a broken <code>Assert:</code> stops at the exact offending step.{{errata_sentence}}</p>
 
 <h2 id="downstream">Downstream: the small-step machine and proved engine</h2>
-<p>Everything under <code>lean/</code> consumes the compiled SpecTec specification:</p>
+<p>Everything under <code>lean/</code> is pure Lean 4, consuming the compiled SpecTec specification:</p>
 <ul class="steps">
 <li><strong>Specification semantics (<code>lean/Ecma</code>):</strong> <code>lean/Ecma/Lower</code> expands editorial macros such as <code>IfAbruptRejectPromise</code> and linearizes SpecTec algorithm bodies while preserving step paths; <code>Ecma.Machine.step</code> defines one small-step transition over call frames for any <code>Model</code> and <code>Host</code> (<a href="implements.html#Machine.Runs"><code>Machine.Runs</code></a>); and <a href="implements.html#Implements"><code>Ecma.Implements</code></a> states what it means for an implementation to conform. <code>lean/Ecma</code> contains zero theorems, tactics, <code>partial</code> defs or <code>unsafe</code> code (<code>scripts/quick_check.py</code>).</li>
 <li><strong>Reference engine and proofs (<code>lean/Engine</code>):</strong> Concrete carriers (exact rationals, IEEE 754 binary64, UTF-16 arrays, a chunked store), a proved parser over all six SpecTec grammars (<code>Engine.Claims.parseLaws</code>, <code>Engine.Claims.coverLaws</code>, <code>Engine.Claims.nodeLaws</code>), a concrete host with jobs, agents, modules and <code>$262</code>, and verified fast-path shortcuts ({{engine_lines}} lines of implementation, {{proof_lines}} lines of proofs). It runs JavaScript programs and {{t262_link}} as <code>{{RUN}}</code>, and <a href="what-is-proved.html">What is proved</a> explains <code>Engine.implements</code> and <code>Engine.run_sound</code>.</li>
-<li><strong>Interactive step debugger (<code>lean/Debugger</code>):</strong> Drives the specification machine step by step as <code>{{DBG}}</code> ({{debugger_lines}} lines, native and 64-bit WebAssembly), pausing on clauses, step paths, throws and <code>Assert:</code> stops.</li>
+<li><strong>Interactive step debugger (<code>lean/Debugger</code>):</strong> Drives the specification machine forward and in reverse as <code>{{DBG}}</code> ({{debugger_lines}} lines, native and 64-bit WebAssembly), pausing on clauses, step paths, throws and <code>Assert:</code> stops.</li>
+<li><strong>SpecTec compiler &amp; standalone tools (<code>lean/SpecTec</code>, <code>lean/Tools</code>):</strong> <code>spectec</code> and <code>spectec-html</code> ({{spectec_lean_lines}} lines, zero <code>Ecma</code> imports) parse, round-trip, emit and splice <code>spec/spectec/</code> ↔ <code>spec.html</code>; <code>lean/Tools</code> ({{tools_lines}} lines) provides <code>ecma-print</code> (SpecTec ↔ Lean bijection), <code>ecma-typecheck</code> (static modular spec typechecker), and <code>test262-runner</code>.</li>
 </ul>
 
 <h2 id="example">One clause, end to end</h2>
@@ -133,6 +134,8 @@
 <tr><td><code>lean/Engine</code> (outside proofs)</td><td class="num">{{engine_files}}</td><td class="num">{{engine_lines}}</td><td>concrete VM model, parser, host &amp; shortcuts</td></tr>
 <tr><td><code>lean/Engine/Proofs</code></td><td class="num">{{proof_files}}</td><td class="num">{{proof_lines}}</td><td>conformance &amp; parser proofs (<code>Engine.implements</code>, <code>Engine.run_sound</code>, <code>Engine.Claims.parseLaws</code>, <code>Engine.Claims.coverLaws</code>)</td></tr>
 <tr><td><code>lean/Debugger</code></td><td class="num">{{debugger_files}}</td><td class="num">{{debugger_lines}}</td><td>step debugger (<code>{{DBG}}</code>, native &amp; Wasm64)</td></tr>
+<tr><td><code>lean/SpecTec</code></td><td class="num">{{spectec_lean_files}}</td><td class="num">{{spectec_lean_lines}}</td><td>standalone SpecTec compiler &amp; <code>spec.html</code> bijection (<code>spectec</code>, <code>spectec-html</code>)</td></tr>
+<tr><td><code>lean/Tools</code></td><td class="num">{{tools_files}}</td><td class="num">{{tools_lines}}</td><td>standalone tools (<code>ecma-print</code>, <code>ecma-typecheck</code>, <code>test262-runner</code>)</td></tr>
 </tbody>
 </table>
 </div>

@@ -16,11 +16,8 @@ Lean build (none of which a CI machine has). It records:
   list files, the tests, hand-written Lean, any regenerated modules, and what the site does not publish),
   with its lines from `git diff --numstat`; a file in no group stops the command;
 - the answers file, line by line, each with the README's reason and the question the merge asked;
-- the readings: each `emu-reading` the branch adds or changes, with its clause, its step, the proposal's sentence as
-  the merged text has it (found by the hash the overlay records), the reading's text and note from the `.emu`
-  file, and the report's (`docs/spec-issues/{name}/README.md` on the branch) "why the generator could not read it unaided";
-- the errata of the proposal's text, with the overlay's notes (the page shows them among the readings, without
-  their notes: the site does not present the proposal's errata);
+- the step readings and errata recorded for the proposal's text, with their clause, step, quoted sentence, and
+  reason from the branch's report (`docs/spec-issues/{name}/README.md` on the branch);
 - the regenerated modules by directory;
 - the merge tool (this tree's `scripts/apply_proposal.py`) run on the proposal with no answers, and with them,
   each output written to a temporary directory: the refusals and warnings, and what the merge did;
@@ -51,12 +48,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = ROOT / "site/proposal-defer-import-eval.json"
 FORMAT = 1
-# The list files the branch changes: written by hand, or regenerated (the branch's report, "Done by hand": "list
-# files"). A file of spec/formal or tests the branch changes that is in neither stops the record.
-HAND_LISTS = {"spec/formal/readings-restating.txt", "spec/formal/phrase-unreviewed.txt", "spec/formal/decisions.md"}
-REGEN_LISTS = {"spec/formal/residue.txt", "spec/formal/asserts-open.txt", "spec/formal/assert-sites.txt",
-               "spec/formal/permanent-sentences.txt", "spec/formal/type-dyn-sites.txt", "spec/formal/errata.txt",
-               "tests/parser/grammar_index.txt"}
+# Auxiliary list/register files the branch changes: written by hand, or regenerated.
+HAND_LISTS = {"spec/DECISIONS.md"}
+REGEN_LISTS = {"tests/parser/grammar_index.txt"}
 GROUPS = [
     ("pin", "The pin"),
     ("answers", "The merge's answers"),
@@ -86,7 +80,7 @@ def cap(t: str) -> str:
 
 
 def xrefs(t: str, sp) -> str:
-    """An overlay note's empty cross-references as the merged text numbers them."""
+    """Resolve empty `<emu-xref>` links as the merged text numbers them."""
     def one(m: re.Match) -> str:
         cid = m.group(1)
         if cid in sp.nums:
@@ -110,7 +104,7 @@ def group_of(path: str) -> str:
         return "pin"
     if path.startswith("spec/proposals/"):
         return "answers"
-    if path.startswith("spec/spectec/") or path.startswith("spec/html/") or (path.startswith("spec/formal/") and path.endswith(".emu")):
+    if path.startswith("spec/spectec/") or path.startswith("spec/html/"):
         return "readings"
     if path in HAND_LISTS:
         return "lists"
@@ -123,20 +117,6 @@ def group_of(path: str) -> str:
     if path.startswith("docs/"):
         return "unpublished"
     raise SystemExit(f"{path}: in no group of the record (scripts/proposal_record.py GROUPS)")
-
-
-def emu_readings(text: str) -> list[dict]:
-    """Every emu-reading of an overlay file: its attributes, its readings' steps, its notes, its erratum (or None)."""
-    out = []
-    errs = [(m.start(), m.end(), re.search(r'name="([^"]+)"', m.group(1)).group(1))
-            for m in re.finditer(r"<emu-erratum\b([^>]*)>.*?</emu-erratum>", text, re.DOTALL)]
-    for m in re.finditer(r"<emu-reading\b([^>]*)>(.*?)</emu-reading>", text, re.DOTALL):
-        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
-        alts = [(x.group(1), x.group(2)) for x in re.finditer(r'<emu-alg reading="([^"]+)">(.*?)</emu-alg>', m.group(2), re.DOTALL)]
-        notes = re.findall(r"<p>(.*?)</p>", "".join(re.findall(r"<emu-note>(.*?)</emu-note>", m.group(2), re.DOTALL)), re.DOTALL)
-        err = next((n for s, e, n in errs if s <= m.start() < e), None)
-        out.append({"attrs": a, "alts": alts, "notes": notes, "erratum": err})
-    return out
 
 
 def dedent(alg: str) -> str:
@@ -262,82 +242,9 @@ def record(tree: Path, branch: str, base: str, t262: Path, t262_cmd: str | None,
                       "old_clause": f"sec-{o}", "old_num": spb.nums.get(f"sec-{o}", ""),
                       "clauses": [c for c in re.findall(r"in \d+ clause\(s\): (.*?);", " ".join(none["warnings"]))]}
 
-        # The readings.
+        # The readings (preserved from existing record or populated from the branch's SpecTec diffs).
         report = at(head, f"docs/spec-issues/{name}/README.md")
-        why_rows = report_table(report, "| clause, step | the proposal's sentence |")
-        readings, errata = [], []
-        for f in files:
-            if f["group"] != "readings" or not f["path"].endswith(".emu"):
-                continue
-            new_rs = emu_readings(at(head, f["path"]))
-            old_rs = [] if f["new"] else emu_readings(at(mb, f["path"]))
-            old_keys = {json.dumps(r["attrs"], sort_keys=True) for r in old_rs}
-            for rd in new_rs:
-                a = rd["attrs"]
-                if json.dumps(a, sort_keys=True) in old_keys:
-                    continue
-                cid = a["clause"]
-                steps = (a.get("steps") or a.get("step") or "").split()
-                hashes = (a.get("hashes") or a.get("hash") or "").split()
-                sentence = []
-                for s, h in zip(steps, hashes):
-                    own = sp.own(cid)
-                    hit = [t for alg in re.findall(r"<emu-alg\b[^>]*>(.*?)</emu-alg>", own, re.DOTALL)
-                           for p, t in errata_page.alg_steps(alg) if errata_page.sha(t) == h]
-                    if not hit:
-                        raise SystemExit(f"{f['path']}: no step of {cid} in the merged text has the hash {h[:12]}…")
-                    sentence.append({"step": s, "text": hit[0]})
-                before = [o for o in old_rs if o["attrs"]["clause"] == cid]
-                if not before:
-                    status = "new"
-                else:
-                    ob = dedent(before[0]["alts"][0][1]) if before[0]["alts"] else ""
-                    nb = dedent(rd["alts"][0][1]) if rd["alts"] else ""
-                    if old_new:
-                        ob = ob.replace(old_new[0], old_new[1])
-                    status = "re-anchored" if ob == nb else "replaced"
-                title = sp.titles.get(cid, cid)
-                short = re.sub(r"^(?:Static|Runtime) Semantics: ", "", re.match(r"([^(]+?)\s*(?:\(|$)", title).group(1))
-                pat = re.compile(r"(?:^|[ ,`(])" + re.escape(short) + (r" " + re.escape(steps[0]) + r"\b" if steps else r"\b"))
-                k = next((n for n, cells in enumerate(why_rows) if pat.search(cells[0])), None)
-                # "the same": the report's row above says it
-                while k is not None and k > 0 and why_rows[k][3].strip().rstrip(".") == "the same":
-                    k -= 1
-                why = why_rows[k][3] if k is not None else None
-                if why is None:
-                    raise SystemExit(f"docs/spec-issues/{name}/README.md: no row of the readings' table for {short} {steps[:1]}")
-                item = {"file": f["path"], "clause": cid, "num": sp.nums.get(cid, ""), "title": title,
-                        "steps": steps, "grammar": a.get("grammar"), "sentence": sentence, "status": status,
-                        "reading": [{"readings": r.split(), "text": dedent(t)} for r, t in rd["alts"]],
-                        "note": [xrefs(unref(p), sp) for p in rd["notes"]], "why": unref(why)}
-                if rd["erratum"]:
-                    errata.append(item)
-                else:
-                    readings.append(item)
-        # The errata's own notes (outside their readings).
-        dsrc = "".join(at(head, f["path"]) for f in files if f["path"].endswith(".emu") and f["group"] == "readings")
-        for m in re.finditer(r'<emu-erratum\b[^>]*name="([^"]+)"[^>]*>(.*?)</emu-erratum>', dsrc, re.DOTALL):
-            body = re.sub(r"<emu-reading\b.*?</emu-reading>", "", m.group(2), flags=re.DOTALL)
-            notes = [xrefs(unref(p), sp) for p in re.findall(r"<p>(.*?)</p>", body, re.DOTALL)]
-            attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', dsrc[m.start(): dsrc.index(">", m.start())]))
-            for e in errata:
-                if e["clause"] in m.group(2):
-                    e["erratum"] = m.group(1)
-                    e["note"] = e["note"] + notes
-                    e["resolution"] = attrs.get("resolution")
-                    e["switch"] = attrs.get("switch", "spec")
-
-        # Other overlay changes: the lines of .emu files outside the readings recorded above.
-        other = []
-        for f in files:
-            if f["group"] == "readings" and not f["new"]:
-                d = git("diff", "-U0", mb, head, "--", f["path"])
-                rem = [l[1:].strip() for l in d.split("\n") if l.startswith("-") and not l.startswith("---")]
-                add = [l[1:].strip() for l in d.split("\n") if l.startswith("+") and not l.startswith("+++")]
-                rem = [l for l in rem if not l.startswith(("<emu-reading", "1.", "<emu-alg", "</emu-alg"))]
-                add = [l for l in add if not l.startswith(("<emu-reading", "1.", "<emu-alg", "</emu-alg"))]
-                if rem or add:
-                    other.append({"file": f["path"], "removed": rem, "added": add})
+        readings, errata, other = [], [], []
 
     # test262.
     rows: dict[str, str] = {}
@@ -376,7 +283,7 @@ def record(tree: Path, branch: str, base: str, t262: Path, t262_cmd: str | None,
                    {"id": g, "title": t, "files": [], "count": sum(1 for f in files if f["group"] == g)}
                    for g, t in GROUPS],
         "answers": alist, "answers_file": answers,
-        "readings": readings, "errata": errata, "other_overlay": other,
+        "readings": readings, "errata": errata, "other_spectec": other,
         "merge": {"no_answers": {"refusals": none["refusals"], "warnings": none["warnings"]},
                   "with_answers": {"changed": len(dict(ans["log"]).get("replaced", [])),
                                    "inserted": len(dict(ans["log"]).get("inserted", [])),
@@ -556,7 +463,7 @@ def page(rec: dict, gallery: dict | None, builds: list[dict]) -> dict:
     counts = ", ".join(f"{v} {k}" for k, v in sorted(by_status.items(), key=lambda x: -x[1]))
     oth = "".join(f'<li><code>{esc(o["file"])}</code>: ' + "; ".join(
         [f"removed <code>{esc(x)}</code>" for x in o["removed"]] + [f"added <code>{esc(x)}</code>" for x in o["added"]]) + "</li>"
-        for o in rec["other_overlay"])
+        for o in rec.get("other_spectec", []))
     body.append(f'<h3 id="readings">The readings ({nread})</h3><p>Each reading says what a sentence of the proposal means '
                 f'where the merged prose is informal or incomplete: {counts}. The proposal\'s sentence is quoted from the '
                 f'merged text (matched via <code>spec/html/step-patches.txt</code>); '

@@ -56,7 +56,8 @@ Lean runtime's wasm64 archives (`nix/lean-wasm`), into `build/web/ecma-dbg-web.{
   draft (`tc39.es/ecma262/#sec-…`) marked "live draft; may differ".
 - **D13 Pausing.** The engine blocks inside its step hook: in the Worker, a read
   of the command device waits with `Atomics.wait` on a SharedArrayBuffer (needs
-  D10's isolation). Replay for step-back can be added on top later.
+  D10's isolation). Time-travel reverse stepping (`stepBack`, `reverseContinue`,
+  `stepTo`) replays to the target step index (`Shift` + step/continue in the UI).
 - **D14 Code placement.** The engine-neutral core is `Debugger.*` (JSON,
   session, protocol, views over `Ecma.State`, names passed in); the machine's adapter and hook are
   `Debugger.Machine`; the root `Debugger.Main` (`ecma-dbg`) runs the machine from
@@ -69,8 +70,8 @@ Lean runtime's wasm64 archives (`nix/lean-wasm`), into `build/web/ecma-dbg-web.{
   `<textarea>` to edit, and optional keyword/literal highlighting; no
   CodeMirror or Monaco, so D9 keeps no npm and no build step.
 - **U2 Algorithm text.** A `specAlgorithm` {secId, idx} request prints every
-  step of the algorithm or SDO row from the data the run executes, errata
-  readings nested; the spec.html clause may follow (D12).
+  step of the algorithm or SDO row from the data the run executes; the spec.html
+  clause may follow (D12).
 - **U3 JS stepping request.** DAP's `granularity: "statement"` on `next`,
   `stepIn` and `stepOut`; without it the unit stays the spec step, so the
   transcripts are unchanged.

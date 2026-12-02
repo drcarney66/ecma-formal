@@ -6,7 +6,7 @@
 // AllPrivateIdentifiersValid (Erratum CreateDynamicFunctionPrivateIdentifiers).
 // The default reading, the proposed one, adds after step 25
 // "If AllPrivateIdentifiersValid of _body_ with argument « » is false, throw a
-// SyntaxError exception" and the same of _params_ (spec/formal/readings.emu):
+// SyntaxError exception" and the same of _params_ (spec/DECISIONS.md):
 // engines parse the parameters and the body as one source text and throw for
 // both. The test262 reading checks the body only, which is all test262's
 // built-ins/Function/private-identifiers-not-empty.js asserts

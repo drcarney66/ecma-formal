@@ -5,7 +5,7 @@ module
 /-!
 # ECMA-404's grammar: the JSON text recognizer
 
-ECMA-404's grammar (spec/formal/json.emu), one recognizer per production: each consumes the
+ECMA-404's grammar (`spec/spectec/06-grammar-json.spectec`), one recognizer per production: each consumes the
 longest prefix its production derives, which is the only one that can be followed by valid input.
 Generic over the code point type, through its tests.
 -/
