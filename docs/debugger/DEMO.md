@@ -5,8 +5,8 @@ The programs are `tools/dbg/demo/*.js`; their scripts (breakpoints, the stops in
 shows and what to say there) are `tools/dbg/demo/script.mjs`, and the tables below follow it. The
 tests walk the same scripts and check every stop:
 
-- `scripts/dbg_demo_test.py` (node; native ecma-dbg with `--native`, the WebAssembly build with
-  `--wasm-node`): the UI's model, 43 stops and 4 ends (`tools/dbg/demo/demo_test.mjs`).
+- `tools/dbg/demo/demo_test.mjs` (node; native ecma-dbg with `--native`, the WebAssembly build with
+  `--wasm-node`): the UI's model, 43 stops and 4 ends.
 - `scripts/dbg_browser_test.py --page "ui/index.html?demo"`: the page in headless Chrome or Firefox
   (`tools/dbg/ui/demotest.mjs`), on native ecma-dbg behind serve.py (`--native`) or the WebAssembly
   build (`--web`). It clicks the buttons and reads the panes: status bar, step pane and listing,
@@ -14,7 +14,7 @@ tests walk the same scripts and check every stop:
 
 ## State
 
-- Native ecma-dbg: `scripts/dbg_demo_test.py --native .lake/build/bin/ecma-dbg` walks all four
+- Native ecma-dbg: `node tools/dbg/demo/demo_test.mjs --native .lake/build/bin/ecma-dbg` walks all four
   scripts, 47 stops and ends, no failure (2026-11-18); so does the WebAssembly build in node
   (`--wasm-node`).
 - The page: `scripts/dbg_browser_test.py --page "ui/index.html?engine=worker&demo"` passes in headless
@@ -34,7 +34,7 @@ tests walk the same scripts and check every stop:
 
 3. Check the scripts against this build (one ecma-dbg process):
 
-       python3 scripts/dbg_demo_test.py --node node --native .lake/build/bin/ecma-dbg
+       node tools/dbg/demo/demo_test.mjs --native .lake/build/bin/ecma-dbg
 
 4. Serve the UI on a fixed port:
 
@@ -147,7 +147,7 @@ at CatchClauseEvaluation 1. Ends `normal: "negative"`.
 - **Nothing works in the browser:** show the same stops in the terminal, what each shows as one JSON
   line:
 
-      python3 scripts/dbg_demo_test.py --node node --native .lake/build/bin/ecma-dbg --dump get.js
+      node tools/dbg/demo/demo_test.mjs --native .lake/build/bin/ecma-dbg --dump get.js
 
 ## The spec issues' examples
 
@@ -191,7 +191,7 @@ Tests:
 - `scripts/dbg_browser_test.py --site DIST --page "debugger/?examples"`: the site in headless Chrome (`tools/dbg/ui/spectest.mjs`): each runnable example picked, stopped on entry,
   continued to its breakpoint, then to its end, checked against the model's run (the result line, a
   `?` step any; the exit code; the printed lines).
-- `scripts/dbg_demo_test.py --json build/spec-examples.json` (native ecma-dbg, or the WebAssembly
-  build in node): the same on the UI's model, `tools/dbg/ui/spec_examples_test.mjs`.
+- `node tools/dbg/ui/spec_examples_test.mjs --json build/spec-examples.json` (native ecma-dbg with `--native`,
+  or the WebAssembly build in node with `--wasm-node`): the same on the UI's model.
 - `scripts/dbg_spec_bundles_test.py`: each generated bundle runs on the model (`ecma-run --bundle`)
   as its directory does, and as the example's expected end.

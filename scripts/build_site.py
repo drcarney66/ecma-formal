@@ -221,7 +221,7 @@ def main() -> int:
     # 5a: the spec issues' examples, checked natively and on the WebAssembly build in node.
     spec_examples(BUILD / "spec-examples.json")
     for engine in (["--native", BIN / "ecma-dbg"], ["--wasm-node", wasm_dir / "ecma-dbg-web.mjs"]):
-        run(sys.executable, "scripts/dbg_demo_test.py", "--node", a.node, *engine, "--json", BUILD / "spec-examples.json")
+        run(a.node, "tools/dbg/ui/spec_examples_test.mjs", "--json", BUILD / "spec-examples.json", *engine)
 
     # 6: the pages, then the debugger's files.
     out = a.out

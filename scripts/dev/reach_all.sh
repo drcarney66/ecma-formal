@@ -16,8 +16,8 @@ CL="+Engine.implements +Engine.run_sound +Engine.run_sound_reached +Engine.Claim
   +Ecma.Machine.Calls
   +Ecma.MemoryModel.Valid +Ecma.MemoryModel.DataRaceFree"
 nix develop ~/.local/state/ecma-formal/devshell -c lake env bash -c "cd $D && rm -f *.tsv *.mods &&
-  $L run Engine.Cli.Main && $L bundle Engine.Cli.Bundle && $L dbg Debugger.Main && $L print SpecPrint.Main &&
-  $L typecheck Typecheck.Main && $L spectec Tools.SpecTec.Main && $L spectec_html Tools.SpecTecHtml.Main &&
+  $L run Engine.Cli.Main && $L bundle Engine.Cli.Bundle && $L dbg Debugger.Main && $L print Tools.SpecPrint.Main &&
+  $L typecheck Tools.Typecheck.Main && $L spectec SpecTec.Main && $L spectec_html SpecTec.Html.Main &&
   $L test262_runner Tools.Test262Runner.Main &&
   $L claims Engine.Proofs.Model Ecma.Model.NodeRel Ecma.Model.Laws Ecma.Machine.Run Ecma.MemoryModel $(echo $CL)"
 cd "$D" && python3 "$R/scripts/dev/reach_combine.py"

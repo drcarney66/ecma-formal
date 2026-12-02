@@ -7,7 +7,7 @@ Every `Gen/` directory under `lean/` (`lean/Unicode/Gen`, `lean/Ecma/Unicode/Gen
 `lean/Ecma/Grammar/Gen`, `lean/Ecma/Gen`) and `tests/parser/grammar_index.txt` are gitignored
 and produced here before `lake build`:
 
-1. Builds `.lake/build/bin/spectec` (`lake build spectec`) if missing or older than `lean/Tools/SpecTec/`.
+1. Builds `.lake/build/bin/spectec` (`lake build spectec`) if missing or older than `lean/SpecTec/`.
 2. Generates `lean/Unicode/Gen/*.lean` (`unicode_properties.py`, `unicode_data.py`), cached by input stamp.
 3. Resolves `spec_text.spec_dir()` and generates `lean/Ecma/Unicode/Gen/Properties.lean` (`ecma_unicode_properties.py`).
 4. Runs `spectec --spec-dir=spec/spectec emit --lean-dir=lean --grammar-index=tests/parser/grammar_index.txt`.
@@ -36,7 +36,7 @@ UNICODE_STAMP = ROOT / "build/unicode-gen.stamp"
 
 def ensure_spectec() -> Path:
     spectec = ROOT / ".lake/build/bin/spectec"
-    if not build_wasm.exe_current(spectec, "Tools.SpecTec.Main", [ROOT / "lakefile.toml"]):
+    if not build_wasm.exe_current(spectec, "SpecTec.Main", [ROOT / "lakefile.toml"]):
         print("+ lake build spectec", flush=True)
         subprocess.run(["lake", "build", "spectec"], cwd=ROOT, check=True)
     return spectec

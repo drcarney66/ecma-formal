@@ -7,6 +7,8 @@
 //   node tools/dbg/transcript.mjs --native-http URL FILE.dbg...
 //   node tools/dbg/transcript.mjs --native BIN --trace RUN [--trace-arg ARG]... FILE.js...
 //   node tools/dbg/transcript.mjs --native BIN --check-js-stack FILE.js...
+//   node tools/dbg/transcript.mjs --native BIN --all RUN [FILE.js...]
+//   node tools/dbg/transcript.mjs --wasm-node MJS --all RUN
 //   node tools/dbg/transcript.mjs --wasm-node MJS --suite BUNDLE [--stack-mb N]
 //   node tools/dbg/transcript.mjs --native-http URL --suite BUNDLE
 //
@@ -37,7 +39,7 @@
 // Either way a `pause` request also sets the poll channel.
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -230,6 +232,7 @@ async function main() {
   let mjs = null;
   let http = null;
   let run = null;
+  let allRun = null;
   const traceArgs = [];
   let suite = null;
   let stackMb = null;
@@ -240,16 +243,21 @@ async function main() {
     else if (args[i] === "--wasm-node") mjs = args[++i];
     else if (args[i] === "--native-http") http = args[++i];
     else if (args[i] === "--trace") run = args[++i];
+    else if (args[i] === "--all") allRun = args[++i];
     else if (args[i] === "--trace-arg") traceArgs.push(args[++i]);
     else if (args[i] === "--suite") suite = args[++i];
     else if (args[i] === "--stack-mb") stackMb = Number(args[++i]);
     else if (args[i] === "--check-js-stack") jsStack = true;
     else files.push(args[i]);
   }
-  if ([bin, mjs, http].filter(Boolean).length !== 1 || (files.length === 0) === !suite || (suite && bin) ||
+  if (mjs && !mjs.endsWith(".mjs")) mjs += ".mjs";
+  if ([bin, mjs, http].filter(Boolean).length !== 1 ||
+      (!allRun && (files.length === 0) === !suite) ||
+      (allRun && (run || suite || jsStack)) ||
+      (suite && bin) ||
       (jsStack && (run || suite)) || (traceArgs.length > 0 && !run)) {
     console.error("usage: transcript.mjs (--native BIN | --wasm-node MJS | --native-http URL)\n" +
-      "         [--trace RUN [--trace-arg ARG]... | --check-js-stack] FILE...\n" +
+      "         [--trace RUN [--trace-arg ARG]... | --check-js-stack | --all RUN] [FILE...]\n" +
       "       transcript.mjs (--wasm-node MJS [--stack-mb N] | --native-http URL) --suite BUNDLE");
     process.exit(2);
   }
@@ -272,24 +280,48 @@ async function main() {
     }
     open = (file) => wasm(client, file);
   }
-  let failed = 0;
-  for (const f of files) {
-    const text = run || jsStack ? null : readFileSync(f, "utf8");
-    let r;
-    try {
-      r = run ? await runTrace(open, run, traceArgs, f)
-        : jsStack ? await runJsStack(open, f)
-        : await runTranscript(open(programOf(f)), text);
-    } catch (e) {
-      r = `error: ${e.message}`;
+  const batches = [];
+  if (allRun) {
+    const entries = readdirSync("tests/dbg").sort();
+    const transcripts = entries.filter((n) => n.endsWith(".dbg")).map((n) => `tests/dbg/${n}`);
+    if (transcripts.length === 0) {
+      console.error("no transcripts in tests/dbg");
+      process.exit(1);
     }
-    const walk = run || jsStack;
-    const ok = walk ? r.startsWith("ok") : r === null;
-    if (!ok) failed++;
-    console.log(ok ? `ok ${f}${walk ? ` (${r.slice(4)})` : ""}` : `FAIL ${f}: ${r}`);
+    batches.push({ run: null, jsStack: false, files: transcripts });
+    batches.push({ run: allRun, jsStack: false, files: ["tests/dbg/stepping.js", "tests/dbg/stop.js"] });
+    if (bin) {
+      const jsProgs = entries
+        .filter((n) => n.endsWith(".js") && n !== "spin.js")
+        .map((n) => `tests/dbg/${n}`)
+        .concat(files);
+      batches.push({ run: null, jsStack: true, files: jsProgs });
+    }
+  } else {
+    batches.push({ run, jsStack, files });
   }
-  console.log(`${files.length - failed}/${files.length} passed`);
-  process.exit(failed ? 1 : 0);
+  let totalFailed = 0;
+  for (const b of batches) {
+    let failed = 0;
+    for (const f of b.files) {
+      const text = b.run || b.jsStack ? null : readFileSync(f, "utf8");
+      let r;
+      try {
+        r = b.run ? await runTrace(open, b.run, traceArgs, f)
+          : b.jsStack ? await runJsStack(open, f)
+          : await runTranscript(open(programOf(f)), text);
+      } catch (e) {
+        r = `error: ${e.message}`;
+      }
+      const walk = b.run || b.jsStack;
+      const ok = walk ? r.startsWith("ok") : r === null;
+      if (!ok) failed++;
+      console.log(ok ? `ok ${f}${walk ? ` (${r.slice(4)})` : ""}` : `FAIL ${f}: ${r}`);
+    }
+    console.log(`${b.files.length - failed}/${b.files.length} passed`);
+    totalFailed += failed;
+  }
+  process.exit(totalFailed ? 1 : 0);
 }
 
 main();

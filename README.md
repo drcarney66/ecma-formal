@@ -15,14 +15,13 @@ Four Lean libraries under `lean/`, each depending only on those above it:
 | `Engine` | one concrete model of the specification, with its parser, host and command line |
 | `Debugger` | the spec-step debugger over the engine |
 
-Outside them, `lean/SpecPrint` is `ecma-print` (imports only `Ecma`, printing the specification's data back as
-its SpecTec source and comparing it byte for byte with `spec/spectec/**/*.spectec`),
-`lean/Typecheck` is `ecma-typecheck` (imports only `Ecma`, statically typechecking all specification algorithms, SDO
-rows, early-error rules, and tables), and `lean/Tools/` holds three standalone tool libraries with no imports from the
-specification or engine: `Tools/SpecTec` (`spectec`: the SpecTec parser, roundtripper, prose renderer, and Lean
-generator for `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`), `Tools/SpecTecHtml` (`spectec-html`: bidirectional
-SpecTec ↔ `spec.html` algorithm & grammar printer/checker), and `Tools/Test262Runner` (`test262-runner`: test262 on
-`ecma-run`).
+Outside them, `lean/SpecTec` is the standalone SpecTec compiler and `spec.html` bijection (no imports from
+`Unicode`, `Ecma`, `Engine`, or `Debugger`: `spectec` parses, formats, renders prose, and emits `lean/Ecma/Gen` and
+`lean/Ecma/Grammar/Gen`; `spectec-html` checks and splices SpecTec ↔ `spec.html`), and `lean/Tools/` holds the
+standalone tool executables: `Tools/SpecPrint` (`ecma-print`: imports only `Ecma`, checking generated ID tables and
+printing `Ecma.Gen` back byte for byte against `spec/spectec/`), `Tools/Typecheck` (`ecma-typecheck`: imports only
+`Ecma`, statically typechecking all specification algorithms, SDO rows, early-error rules, and tables), and
+`Tools/Test262Runner` (`test262-runner`: test262 on `ecma-run`).
 
 Every generated file is in a `Gen/` directory and is never edited by hand. `Ecma` holds definitions and stated
 laws only: no theorems, tactics, or `partial` or `unsafe` definitions (`scripts/quick_check.py` checks).
@@ -116,9 +115,9 @@ symbolic constants in `lean/Ecma/Gen/Known.lean`, keeping diffs localized to the
 
     nix develop $D -c ./.lake/build/bin/ecma-print [--json=FILE] [-v]
 
-runs `ecma-print` (`lean/SpecPrint`), which prints every value of `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`
-back into SpecTec DSL and compares every structured file in `spec/spectec/**/*.spectec` byte for byte (`ecma-print dump`
-writes the raw `@@file` stream). The other half —
+runs `ecma-print` (`lean/Tools/SpecPrint`), which checks that all generated ID tables are sorted and unique, prints
+every value of `lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen` back into SpecTec DSL, and compares every structured file in
+`spec/spectec/**/*.spectec` byte for byte (`ecma-print dump` writes the raw `@@file` stream). The other half —
 confirming that `spec/spectec/` parses and prints back cleanly without loss — is `./.lake/build/bin/spectec
 --spec-dir=spec/spectec roundtrip`, and rendering back to prose is `spectec prose --clause=<secId>`. The quick check
 runs both halves.
@@ -126,7 +125,7 @@ runs both halves.
 To map `spec/spectec/`'s algorithms, SDO equations, Early Errors, grammar keys, and definition grammars back to `spec.html`
 byte for byte via the name-keyed sidecar tables under `spec/html/` (`spectec-html`):
 
-    nix develop $D -c python3 scripts/html_bijection.py [--spec PATH]
+    nix develop $D -c ./.lake/build/bin/spectec-html [--spec=PATH] check
     nix develop $D -c ./.lake/build/bin/spectec-html render-spec --out=OUT.html
 
 ## Tests
@@ -148,8 +147,8 @@ runs every `tests/run/*.js` and checks what it prints against its `// expect:` a
 driver lacks: it is reported as `not run: needs X` and counted apart, never as a pass (`--case NAME` runs it
 anyway).
 
-    nix develop $D -c python3 scripts/dbg_transcripts_test.py --node node \
-        --dbg .lake/build/bin/ecma-dbg --run .lake/build/bin/ecma-run
+    nix develop $D -c node tools/dbg/transcript.mjs \
+        --native .lake/build/bin/ecma-dbg --all .lake/build/bin/ecma-run
 
 runs the debugger's transcripts (`tests/dbg`) and checks that stepping pauses at exactly the steps
 `JS_TRACE_STEPS=1 ecma-run` prints. The other `scripts/*_test.py` take their inputs as arguments and

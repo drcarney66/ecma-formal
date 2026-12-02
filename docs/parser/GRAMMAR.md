@@ -2,10 +2,10 @@
 
 The parser that reads this data: [README.md](README.md).
 
-The six grammars of ECMA-262 (numeric string, lexical, syntactic with its supplemental grammars, RegExp, Annex B, and JSON) live in `spec/spectec/01..07-grammar-*.spectec` and are emitted into `Ecma.Grammar` (`lean/Ecma/Grammar/Gen/`, namespace `Grammar`) alongside `tests/parser/grammar_index.txt` by `lean/Tools/SpecTec` (`spectec emit`). Two automated bijections check them byte for byte:
+The six grammars of ECMA-262 (numeric string, lexical, syntactic with its supplemental grammars, RegExp, Annex B, and JSON) live in `spec/spectec/01..07-grammar-*.spectec` and are emitted into `Ecma.Grammar` (`lean/Ecma/Grammar/Gen/`, namespace `Grammar`) alongside `tests/parser/grammar_index.txt` by `lean/SpecTec` (`spectec emit`). Two automated bijections check them byte for byte:
 
-1. **`spec.html` ↔ SpecTec (`scripts/html_bijection.py`, `lean/Tools/SpecTecHtml`):** `spectec-html check` renders every SpecTec grammar block and key block back into `<emu-grammar>` HTML (using `spec/html/grammar-meta.txt` for HTML attributes and rule overrides) and splices them into `spec.html` with zero byte diffs.
-2. **SpecTec ↔ Lean (`ecma-print`, `lean/SpecPrint` + `spectec roundtrip`):** `Ecma.Grammar.PrintSpecTec` prints `lean/Ecma/Grammar/Gen/*` back into `01..07-grammar-*.spectec` and `ecma-print` compares them byte for byte, while `scripts/quick_check.py` checks that `spectec emit` reproduces `lean/Ecma/Grammar/Gen/*` and `tests/parser/grammar_index.txt` with sorted unique IDs.
+1. **`spec.html` ↔ SpecTec (`spectec-html check`, `lean/SpecTec/Html`):** `spectec-html check` renders every SpecTec grammar block and key block back into `<emu-grammar>` HTML (using `spec/html/grammar-meta.txt` for HTML attributes and rule overrides) and splices them into `spec.html` with zero byte diffs.
+2. **SpecTec ↔ Lean (`ecma-print`, `lean/Tools/SpecPrint` + `spectec roundtrip`):** `Ecma.Grammar.PrintSpecTec` prints `lean/Ecma/Grammar/Gen/*` back into `01..07-grammar-*.spectec` and `ecma-print` verifies sorted unique IDs and byte-for-byte equality, while `scripts/quick_check.py` checks that `spectec emit` reproduces `lean/Ecma/Grammar/Gen/*` and `tests/parser/grammar_index.txt`.
 
 ## Regenerating
 
@@ -24,7 +24,7 @@ nix develop ~/.local/state/ecma-formal/devshell -c python3 scripts/generate.py
 | `Notation.lean` (by hand) | executable helpers over `Rule` and `Block` (`GL`, `applyArgs`, guards, overlays, `chainNt`, `unitNt`) |
 | `StrictCode.lean` (by hand) | §11.2.2 strict-mode code over parse trees |
 | `Print.lean` (by hand) | `Block.print`: the data in `spec.html`'s notation |
-| `PrintSpecTec.lean` (by hand) | canonical SpecTec printers for `01..07-grammar-*.spectec` (matching `Tools.SpecTec.Print`) |
+| `PrintSpecTec.lean` (by hand) | canonical SpecTec printers for `01..07-grammar-*.spectec` (matching `SpecTec.Print`) |
 | `Gen/Symbols.lean` | `NT` and `Param` (in lexicographical order, matching `Ecma.Gen.nts` and `Ecma.Gen.params`), with `NT.names`, `Param.names` |
 | `Gen/NumericString.lean`, `Gen/Lexical{1,2}.lean`, `Gen/Syntactic{1,2}.lean`, `Gen/RegExp.lean`, `Gen/AnnexB.lean`, `Gen/JSON.lean` | one `def` per grammar definition (`Gen.Syntactic.IfStatement : Rule`), sharded at 300 alternatives |
 | `Gen/<Grammar>Prod.lean` | each grammar's `Production` inductive type: one constructor per written production |
@@ -38,7 +38,7 @@ When `spectec emit` compiles `spec/spectec/`, an alternative with `k` optional s
 
 ## Production keys in SDOs and Early Errors
 
-An SDO row (`kind sdo` in `clauses/*.spectec`) or `early_error` rule (`08-early-errors.spectec`) names one or more grammar productions without `[ ]` annotations, with `X?` standing for both presences (§5.2.2). `Tools.SpecTec.Ids` resolves each key against the main grammar and any Annex B overlay redefining its left-hand side (so main-clause semantics extend to productions an Annex B overlay keeps, while keys inside an Annex B section resolve against that overlay first).
+An SDO row (`kind sdo` in `clauses/*.spectec`) or `early_error` rule (`08-early-errors.spectec`) names one or more grammar productions without `[ ]` annotations, with `X?` standing for both presences (§5.2.2). `SpecTec.Ids` resolves each key against the main grammar and any Annex B overlay redefining its left-hand side (so main-clause semantics extend to productions an Annex B overlay keeps, while keys inside an Annex B section resolve against that overlay first).
 
 ## The notation (§5.1.6) and its constructors
 

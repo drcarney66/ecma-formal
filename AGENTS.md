@@ -7,11 +7,10 @@
   `flake.nix`, then the profile is made again (README.md).
 - Lean builds with Lake (`lake build`, `lake build <exe>`).
 - Every `Gen/` directory under `lean/` is generated (`lean/Ecma/Gen` and `lean/Ecma/Grammar/Gen`:
-  `scripts/generate.py` via `lean/Tools/SpecTec` from `spec/spectec/`; `lean/Unicode/Gen`:
+  `scripts/generate.py` via `lean/SpecTec` from `spec/spectec/`; `lean/Unicode/Gen`:
   `scripts/unicode_*.py`; `lean/Ecma/Unicode/Gen`: `scripts/ecma_unicode_properties.py`): regenerate
   (README.md), do not edit.
 - Four core libraries: `Unicode`, `Ecma` (the specification, no concrete model), `Engine` (the one concrete
-  model), `Debugger` — plus `Ecma`-only verifiers under `lean/{SpecPrint,Typecheck}` (`ecma-print`,
-  `ecma-typecheck`) and standalone tools under `lean/Tools/{SpecTec,SpecTecHtml,Test262Runner}` (`spectec`,
-  `spectec-html`, `test262-runner`). `Ecma` imports nothing from `Engine`, `Debugger`, `SpecPrint`,
-  `Typecheck`, or `Tools`.
+  model), `Debugger` — plus `SpecTec` (`lean/SpecTec`: `spectec` and `spectec-html`, no `Ecma` imports) and
+  one-off tool executables under `lean/Tools/{SpecPrint,Typecheck,Test262Runner}` (`ecma-print`,
+  `ecma-typecheck`, `test262-runner`). `Ecma` imports nothing from `Engine`, `Debugger`, `SpecTec`, or `Tools`.

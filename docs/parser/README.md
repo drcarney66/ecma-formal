@@ -7,8 +7,8 @@ accelerator of `Model.parse`. The grammar data is described in [GRAMMAR.md](GRAM
 ## Layers
 
 - **`Ecma.Grammar`**: the grammars from `spec/spectec/01..07-grammar-*.spectec`
-  (emitted to `lean/Ecma/Grammar/Gen` by `lean/Tools/SpecTec` and verified
-  against `spec.html` by `lean/Tools/SpecTecHtml`), and the executable notation (`applyArgs`,
+  (emitted to `lean/Ecma/Grammar/Gen` by `lean/SpecTec` and verified
+  against `spec.html` by `lean/SpecTec/Html`), and the executable notation (`applyArgs`,
   guards, `GL.alts` with the Annex B overlays and readings, `chainNt`,
   `unitNt`) that the derivation relation and the parser both read.
 - **`Engine.Parse`** imports only Grammar. It is generic over a

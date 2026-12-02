@@ -1208,4 +1208,4 @@ Spec-issue candidates are marked **[spec issue]**.
 - **Builtin error creation**: `Engine.Host.Core` calls `Known.algNewError` (referencing the `NewError` SpecTec algorithm directly) instead of `Known.phNewError`.
 - **Known Errata-Switching Tests**: JS run tests specifically exercising runtime toggling away from the active reading are annotated with `// needs: errata-switching` and skipped unless run in an errata-switching harness.
 
-- **Stale HTML SDO rows (`prods []`)**: Unreachable rows in `spec.html` naming removed grammar productions (such as §12.9.3.2 MV's `` DecimalIntegerLiteral :: `0` `` row left behind by PR #3988) are preserved with `prods []` in SpecTec solely for byte-exact `spec.html` round-tripping (`scripts/html_bijection.py`).
+- **Stale HTML SDO rows (`prods []`)**: Unreachable rows in `spec.html` naming removed grammar productions (such as §12.9.3.2 MV's `` DecimalIntegerLiteral :: `0` `` row left behind by PR #3988) are preserved with `prods []` in SpecTec solely for byte-exact `spec.html` round-tripping (`spectec-html check`).
