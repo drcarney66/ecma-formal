@@ -1,6 +1,6 @@
 # Lean comes from the flake's dev shell (lean-toolchain records the same version for editors).
 name = "ecma-formal"
-defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "Unicode", "Ecma", "Engine", "Debugger", "Typecheck"]
+defaultTargets = ["ecma-dbg", "ecma-run", "ecma-bundle", "ecma-print", "ecma-typecheck", "spectec", "spectec-html", "test262-runner", "Unicode", "Ecma", "Engine", "Debugger", "Typecheck", "SpecTec", "SpecTecHtml", "Test262Runner"]
 
 # The Unicode Character Database's tables (Unicode/Gen) and operations: no dependency on Ecma.
 [[lean_lib]]
@@ -61,3 +61,37 @@ globs = ["Typecheck.+"]
 name = "ecma-typecheck"
 srcDir = "lean"
 root = "Typecheck.Main"
+
+# Standalone SpecTec parser, printer, prose renderer, and Lean generator (imports nothing from Ecma).
+[[lean_lib]]
+name = "SpecTec"
+srcDir = "lean"
+globs = ["Tools.SpecTec.+"]
+
+[[lean_exe]]
+name = "spectec"
+srcDir = "lean"
+root = "Tools.SpecTec.Main"
+
+# Bidirectional SpecTec <-> spec.html bijection and renderer (imports only Tools.SpecTec).
+[[lean_lib]]
+name = "SpecTecHtml"
+srcDir = "lean"
+globs = ["Tools.SpecTecHtml.+"]
+
+[[lean_exe]]
+name = "spectec-html"
+srcDir = "lean"
+root = "Tools.SpecTecHtml.Main"
+
+# test262 runner on ecma-run (imports nothing from Ecma/Engine).
+[[lean_lib]]
+name = "Test262Runner"
+srcDir = "lean"
+globs = ["Tools.Test262Runner.+"]
+
+[[lean_exe]]
+name = "test262-runner"
+srcDir = "lean"
+root = "Tools.Test262Runner.Main"
+moreLinkArgs = ["lean/Tools/Test262Runner/posix.c"]

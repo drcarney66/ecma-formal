@@ -115,7 +115,7 @@ Not run today: the report that also held the key blocks' resolutions, the citati
 
 ## Verbatim
 
-`scripts/quick_check.py` regenerates into a temporary directory via `crates/spectec` (`01..07-grammar-*.spectec`), compares with the generated files byte for byte, and checks `spectec roundtrip`, `bijection.py`, and `html_bijection.py` against `spec.html`.
+`scripts/quick_check.py` regenerates into a temporary directory via `lean/Tools/SpecTec` (`01..07-grammar-*.spectec`), compares with the generated files byte for byte, and checks `spectec roundtrip`, `bijection.py`, and `html_bijection.py` against `spec.html`.
 
 ## Lints
 

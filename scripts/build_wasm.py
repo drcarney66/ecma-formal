@@ -43,7 +43,7 @@ WORKER_LINKOPTS = MEMORY + [
     "-sGROWABLE_ARRAYBUFFERS=0",
 ] + COMMON
 LIBS = ["libleanrt.a", "libuv.a", "libInit.a", "libStd.a"]
-IMPORT = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?((?:Ecma|Engine|Debugger|Unicode)\.[\w.']+)", re.MULTILINE)
+IMPORT = re.compile(r"^(?:public\s+|private\s+)?import\s+(?:all\s+)?((?:Ecma|Engine|Debugger|Unicode|Typecheck|Tools)\.[\w.']+)", re.MULTILINE)
 
 
 def closure(root: str) -> list[str]:
@@ -103,6 +103,18 @@ def stale_modules(mods: list[str]) -> list[str]:
         if not ok or not c.exists():
             out.append(m)
     return out
+
+
+def exe_current(exe: Path, root: str, extra: list[Path] = ()) -> bool:
+    """Whether EXE exists, every module in ROOT's closure is built from its current source, and EXE is no older
+    than its modules' emitted C (and any EXTRA C/config inputs)."""
+    if not exe.is_file():
+        return False
+    mods = closure(root)
+    if stale_modules(mods):
+        return False
+    c_files = [IR / (m.replace(".", "/") + ".c") for m in mods] + [p for p in extra if p.exists()]
+    return exe.stat().st_mtime >= max(p.stat().st_mtime for p in c_files)
 
 
 def main() -> int:

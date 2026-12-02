@@ -7,7 +7,7 @@
          [--rerun-jobs N] [--rerun-date YYYY-MM-DD]]
     python3 scripts/test262_report.py page [--record tests/test262/results/suite.tsv] --out DIR
 
-`record` turns a results file of crates/test262-runner (`--results`: a first line `# build <id> stage <name>
+`record` turns a results file of `test262-runner` (`lean/Tools/Test262Runner`; `--results`: a first line `# build <id> stage <name>
 test262 <revision> timeout <s> rss-cap <mb>`, then a row per test `<test>\\t<bucket>\\t<ms>\\t<detail>\\t<cost
 ms>`, a resumed run appending, so that a test's last row counts) into the run's record:
 tests/test262/results/<stage>.tsv. The record is what the site's test262 page is made from, so that the page
@@ -396,7 +396,7 @@ def page(record: Path, test262: Path = TEST262, conf_dir: Path = CONFS) -> dict:
 
     body.append(
         f'<h2 id="setup">How the suite was run</h2>'
-        f'<p><code>crates/test262-runner</code> runs each test on <code>ecma-run</code> after its harness in both '
+        f'<p><code>lean/Tools/Test262Runner</code> (<code>test262-runner</code>) runs each test on <code>ecma-run</code> after its harness in both '
         f'non-strict and strict mode (once for <code>onlyStrict</code>, <code>noStrict</code>, <code>raw</code>, or '
         f'<code>module</code>), executing the test\'s own assertions. The <strong>{esc(t1)} s pass</strong> runs '
         f'default proved <code>ecma-run</code> under {lim1}.{lim2_txt}</p>'

@@ -9,7 +9,7 @@ public import Ecma.Grammar.Gen.Symbols
 
 The grammars of spec.html (the lexical, syntactic, RegExp and numeric string
 grammars, the supplemental grammars and Annex B's) are generated as values of
-these types by `crates/jsgrammar` (`Grammar/Gen/*`, constructor and `List` data
+these types by `lean/Tools/SpecTec` (`Grammar/Gen/*`, constructor and `List` data
 only), and `Grammar/Print.lean` prints them back in spec.html's notation
 (docs/parser/GRAMMAR.md). Each constructor is one form of §5.1.6's notation
 (or §5.1.1's colons); its docstring says which. What the notation means, a

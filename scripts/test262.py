@@ -15,11 +15,11 @@
     python3 scripts/test262.py census                 # board/test262.md from the runs' results
     python3 scripts/test262.py ratchet                # the expected files against their floor
 
-The modes (crates/test262-runner's): `default` (the machine, accelerated), `checked` (`--checked`), `plain`
+The modes (test262-runner's): `default` (the machine, accelerated), `checked` (`--checked`), `plain`
 (`--no-accel`) and `plain-checked`.
 
-`run` builds ecma-run (`lake build ecma-run`) and the runner (`cargo build --release -p test262-runner`), then runs
-crates/test262-runner with `--run`, `--mode MODE` and
+`run` builds ecma-run and the runner (`lake build ecma-run test262-runner`), then runs
+`test262-runner` (`lean/Tools/Test262Runner`) with `--run`, `--mode MODE` and
 `--serve` on the stage's pending tests (`--stage`, default sample): those whose expected bucket is
 `stop`, `fail` or `unsupported`, and those the expected file does not list; known-good passes are kept by
 the ratchet, not re-run, and `timeout` and `timeout(fuel)` rows are
@@ -67,7 +67,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODES = ["default", "checked", "plain", "plain-checked"]
 # The program the tests run on and the runner, as `run` builds them.
 RUN = ROOT / ".lake/build/bin/ecma-run"
-RUNNER = ROOT / "target/release/test262-runner"
+RUNNER = ROOT / ".lake/build/bin/test262-runner"
 BUCKETS = ["pass", "fail", "stop", "unsupported", "timeout", "timeout(fuel)"]
 # The timeouts: over the wall clock (or the rss cap), and out of fuel, kept apart.
 TIMEOUTS = ("timeout", "timeout(fuel)")
@@ -772,8 +772,7 @@ def cmd_run(args, rest: list[str]) -> int:
         stage_run = [t for t in tests if t not in limits]
         check_full(args, len(stage_run) - len(unsupported_of(args, test262, stage_run, expected)))
     if args.build:
-        sh(["lake", "build", "ecma-run"], check=True)
-        sh(["cargo", "build", "--release", "-p", "test262-runner"], check=True)
+        sh(["lake", "build", "ecma-run", "test262-runner"], check=True)
     held = 0 if args.full or args.timeouts or args.limits else parked(tests, expected, limits)
     exc = len(excluded(limits))
     lim = 0 if args.limits else len(limits) - exc

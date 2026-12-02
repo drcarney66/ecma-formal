@@ -1,7 +1,0 @@
-[workspace]
-resolver = "2"
-members = [
-  "crates/spectec",
-  "crates/spectec-html",
-  "crates/test262-runner",
-]
