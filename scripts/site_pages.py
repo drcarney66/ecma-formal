@@ -1392,7 +1392,7 @@ def check(out: Path, base_path: str = BASE_PATH) -> list[str]:
     for name, c in parsed.items():
         for href in c.links:
             if re.match(r"[a-z]+:", href):
-                if not href.startswith(("https://tc39.es/", "https://github.com/")):
+                if not href.startswith(("https://tc39.es/", "https://github.com/", "https://drcarney66.github.io/")):
                     errs.append(f"{name}: an external link {href}")
                 continue
             target, frag = resolve(name, href, base_path)
